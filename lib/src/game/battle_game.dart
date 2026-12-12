@@ -9,9 +9,14 @@ import 'package:flame/game.dart';
 import 'package:flame/particles.dart';
 
 import '../ble/mind_source.dart';
+import '../eeg/band_power.dart';
+import '../eeg/eeg_data.dart';
+import '../eeg/power_mode.dart';
+import '../eeg/power_source.dart';
 import '../eeg/signal_quality.dart';
 import '../i18n/l10n.dart';
 import '../state/eeg_store.dart';
+import '../state/power_mode_controller.dart';
 import 'battle_logic.dart';
 import 'battle_theme.dart';
 import 'signal_chip.dart';
@@ -39,7 +44,8 @@ class BattleGame extends FlameGame with TapCallbacks {
     this.theme = BattleTheme.neon,
     this.tuning = const BattleTuning(),
     this.strings = AppStrings.es,
-  });
+    PowerModeController? power,
+  }) : _power = power;
 
   final EegStore store;
   final int player1Slot;
@@ -52,10 +58,25 @@ class BattleGame extends FlameGame with TapCallbacks {
   /// Textos ES/EN de la banda de aviso y del overlay de reconexión.
   final AppStrings strings;
 
+  /// Fuente de potencia activa (eSense o bandas). Si es null se usa eSense
+  /// directo, que es el comportamiento de siempre (y lo que usan los tests).
+  final PowerModeController? _power;
+
+  late final EegPowerResolver _fallbackPower =
+      EegPowerResolver(baseline: BandBaseline());
+
   /// Vigilantes de señal: uno por jugador. Pausan el motor SOLO por ausencia
   /// de paquetes (2,5 s), nunca por umbral de `poorSignal`.
   final SignalMonitor monitor1 = SignalMonitor();
   final SignalMonitor monitor2 = SignalMonitor();
+
+  /// Par 0-100 del jugador con la fuente activa (eSense si no hay controlador).
+  EegPower _resolvePower(EegData? e) => _power?.resolve(e ?? _emptyEeg) ??
+      _fallbackPower.resolve(e ?? _emptyEeg);
+
+  EegData get _emptyEeg => _scratchEeg;
+  final EegData _scratchEeg =
+      EegData(address: '', name: '', slot: 0);
 
   /// `true` mientras la partida está detenida esperando al casco.
   ///
@@ -297,12 +318,16 @@ class BattleGame extends FlameGame with TapCallbacks {
       _signalOverlay?.markResumed();
     }
 
-    logic.readEeg(1,
-        attention: e1?.attention.toDouble() ?? 0,
-        meditation: e1?.meditation.toDouble() ?? 0);
-    logic.readEeg(2,
-        attention: e2?.attention.toDouble() ?? 0,
-        meditation: e2?.meditation.toDouble() ?? 0);
+    // La simulación recibe el par ya resuelto: no sabe (ni debe saber) si
+    // viene de eSense o de las bandas crudas.
+    final pw1 = _resolvePower(e1);
+    final pw2 = _resolvePower(e2);
+    logic.readEeg(1, attention: pw1.attention, meditation: pw1.meditation);
+    logic.readEeg(2, attention: pw2.attention, meditation: pw2.meditation);
+    final bandsMode = pw1.mode == EegPowerMode.bands;
+    _hud?.bandsMode = bandsMode;
+    player1?.bandsMode = bandsMode;
+    player2?.bandsMode = bandsMode;
 
     // Un paso de simulación; el render consume los eventos del frame.
     for (final ev in logic.update(dt)) {
@@ -443,6 +468,9 @@ class Fighter extends PositionComponent {
 
   /// Factor de escala (altura de pantalla / 1080) para los dibujos fijos.
   double k = 1;
+
+  /// Rotula los medidores ENG/CAL (bandas) en vez de ATN/MDT (eSense).
+  bool bandsMode = false;
 
   double _pulse = 0;
 
@@ -591,8 +619,10 @@ class Fighter extends PositionComponent {
     }
 
     // ---- Medidores sobre la cabeza ----
-    drawMeter(canvas, cx, -30 * k, attention / 100, flameColor, 'ATN');
-    drawMeter(canvas, cx, -54 * k, shieldFrac, const Color(0xFFB0F7FF), 'MDT');
+    drawMeter(canvas, cx, -30 * k, attention / 100, flameColor,
+        bandsMode ? 'ENG' : 'ATN');
+    drawMeter(canvas, cx, -54 * k, shieldFrac, const Color(0xFFB0F7FF),
+        bandsMode ? 'CAL' : 'MDT');
   }
 
   void drawMeter(Canvas canvas, double cx, double y, double frac, Color color,
@@ -724,6 +754,10 @@ class Hud extends PositionComponent {
   String offlineLabel = 'SIN SEÑAL';
   String demoLabel = 'DEMO';
 
+  /// `true` cuando los números del HUD vienen de las bandas crudas: entonces
+  /// "ATN/MDT" sería mentira y se rotula ENG/CAL.
+  bool bandsMode = false;
+
   void setScale(double s) => _k = s;
 
   /// Actualiza la calidad de señal mostrada y las marcas DEMO.
@@ -765,6 +799,10 @@ class Hud extends PositionComponent {
     }
   }
 
+  String _eegLine(Fighter f) => bandsMode
+      ? 'ENG ${f.attention.round()}  CAL ${f.meditation.round()}'
+      : 'ATN ${f.attention.round()}  MDT ${f.meditation.round()}';
+
   @override
   void render(Canvas canvas) {
     final k = _k;
@@ -795,7 +833,7 @@ class Hud extends PositionComponent {
     if (p1 != null) {
       drawText(
           canvas,
-          'ATN ${p1!.attention.round()}  MDT ${p1!.meditation.round()}',
+          _eegLine(p1!),
           md,
           top + barH + 34 * k,
           20 * k,
@@ -805,7 +843,7 @@ class Hud extends PositionComponent {
     if (p2 != null) {
       drawText(
           canvas,
-          'ATN ${p2!.attention.round()}  MDT ${p2!.meditation.round()}',
+          _eegLine(p2!),
           w - md - 420 * k,
           top + barH + 34 * k,
           20 * k,

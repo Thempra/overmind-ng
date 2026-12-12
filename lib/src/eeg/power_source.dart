@@ -47,6 +47,21 @@ class EegPower {
       '${calibrating ? ', calibrando' : ''})';
 }
 
+/// Resuelve un [EegData] al par 0-100. Inyectable en los juegos para que no
+/// dependan de `provider` ni de un controlador concreto.
+typedef PowerProbe = EegPower Function(EegData? eeg);
+
+/// Probe por defecto: eSense tal cual (comportamiento histórico, sin calibración).
+EegPower esensePowerProbe(EegData? eeg) {
+  if (eeg == null) return EegPower.zeros;
+  return EegPower(
+    attention: eeg.attention.toDouble(),
+    meditation: eeg.meditation.toDouble(),
+    mode: EegPowerMode.esense,
+    unavailable: !eeg.hasData,
+  );
+}
+
 /// Traduce un [EegData] al par 0-100 que consume el juego, según el modo.
 class EegPowerResolver {
   EegPowerResolver({
@@ -64,7 +79,9 @@ class EegPowerResolver {
   /// La línea base solo se alimenta en modo bands y con contacto válido.
   void recalibrate() => baseline.reset();
 
-  EegPower resolve(EegData eeg) {
+  /// [learn] permite consultar el valor sin alimentar la línea base (la UI
+  /// repinta muchas veces con la misma muestra).
+  EegPower resolve(EegData eeg, {bool learn = true}) {
     if (_mode == EegPowerMode.esense) {
       return EegPower(
         attention: eeg.attention.toDouble().clamp(0, 100).toDouble(),
@@ -92,7 +109,7 @@ class EegPowerResolver {
       );
     }
 
-    baseline.add(bands);
+    if (learn) baseline.add(bands);
 
     if (!baseline.isReady) {
       // Sin referencia no se inventan números: neutro y a la vista.

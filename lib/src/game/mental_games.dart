@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../i18n/l10n.dart';
 
 import '../eeg/eeg_data.dart';
+import '../eeg/power_source.dart';
 import 'mind_game_session.dart';
 import 'signal_processor.dart';
 import 'games/balloon_game.dart';
@@ -59,7 +60,11 @@ class MentalGame {
   final bool needs2;
   final int durationSec;
   final String calibrate;
-  final GameLogic Function(List<EegData?>, Calibrator) launch;
+  final GameLogic Function(
+    List<EegData?> eegs,
+    Calibrator cal,
+    PowerProbe power,
+  ) launch;
 
   String name(String lang) => lang == 'en' ? nameEn : nameEs;
   String subtitle(String lang) => lang == 'en' ? subtitleEn : subtitleEs;
@@ -77,7 +82,7 @@ class MentalGame {
     needs2: false,
     durationSec: 90,
     calibrate: 'Relájate 5 s… respira hondo y quédate quieto',
-    launch: (e, c) => BalloonLogic(eeg: e.first, cal: c),
+    launch: (e, c, p) => BalloonLogic(eeg: e.first, cal: c, power: p),
   );
 
   static final seesaw = MentalGame(
@@ -93,7 +98,7 @@ class MentalGame {
     needs2: true,
     durationSec: 90,
     calibrate: 'Ambos: calmados 5 s… los dos quietos',
-    launch: (e, c) => SeesawLogic(eegs: e, cal: c),
+    launch: (e, c, p) => SeesawLogic(eegs: e, cal: c, power: p),
   );
 
   static final falcon = MentalGame(
@@ -109,7 +114,7 @@ class MentalGame {
     needs2: false,
     durationSec: 90,
     calibrate: 'Mira la pantalla tranquila 5 s… luego parpadea a propósito',
-    launch: (e, c) => FalconLogic(eeg: e.first),
+    launch: (e, c, p) => FalconLogic(eeg: e.first),
   );
 
   static final all = [balloon, seesaw, falcon];

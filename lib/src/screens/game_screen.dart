@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../game/battle_game.dart';
 import '../i18n/l10n.dart';
 import '../state/battle_theme_controller.dart';
+import '../state/power_mode_controller.dart';
 import '../state/eeg_store.dart';
 
 /// Pantalla que aloja el [BattleGame] (FLAME) con el overlay de fin de partida.
@@ -41,6 +42,7 @@ class _GameScreenState extends State<GameScreen> {
       player2Slot: widget.player2Slot,
       theme: context.read<BattleThemeController>().theme,
       strings: context.read<LocaleController>().s,
+      power: context.read<PowerModeController>(),
     );
   }
 

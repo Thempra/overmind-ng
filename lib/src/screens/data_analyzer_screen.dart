@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../eeg/eeg_data.dart';
+import '../eeg/power_mode.dart';
 import '../i18n/l10n.dart';
 import '../state/eeg_store.dart';
+import '../state/power_mode_controller.dart';
 
 /// Port de [DataAnalyzer] (proyecto Android original): gráfica de línea en
 /// tiempo real de Atención y Meditación de un dispositivo.
@@ -21,6 +23,7 @@ class DataAnalyzerScreen extends StatefulWidget {
 
 class _DataAnalyzerScreenState extends State<DataAnalyzerScreen> {
   static const int maxPoints = 30;
+  /// Las series ya vienen resueltas (eSense o bandas): la gráfica no cambia.
   final List<double> _attention = [];
   final List<double> _meditation = [];
   Timer? _timer;
@@ -31,12 +34,13 @@ class _DataAnalyzerScreenState extends State<DataAnalyzerScreen> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final eeg = context.read<EegStore>().devices[widget.slot];
       if (eeg == null || !mounted) return;
+      final power = context.read<PowerModeController>().resolve(eeg);
       setState(() {
         _attention
-          ..add(eeg.attention.toDouble())
+          ..add(power.attention)
           ..removeAt(0);
         _meditation
-          ..add(eeg.meditation.toDouble())
+          ..add(power.meditation)
           ..removeAt(0);
       });
     });
@@ -58,7 +62,9 @@ class _DataAnalyzerScreenState extends State<DataAnalyzerScreen> {
     final eeg =
         context.select<EegStore, EegData?>((s) => s.devices[widget.slot]);
     final s = context.watch<LocaleController>().s;
+    final power = context.watch<PowerModeController>();
     final name = eeg?.name ?? s.device;
+    final bands = power.mode == EegPowerMode.bands;
 
     return Scaffold(
       appBar: AppBar(title: Text('${s.analysis} — $name')),
@@ -110,13 +116,24 @@ class _DataAnalyzerScreenState extends State<DataAnalyzerScreen> {
               children: [
                 const _LegendDot(Color(0xFF00C800)),
                 const SizedBox(width: 6),
-                Text(s.attention),
+                Text(bands ? 'ENG' : s.attention),
                 const SizedBox(width: 24),
                 const _LegendDot(Color(0xFF0000C8)),
                 const SizedBox(width: 6),
-                Text(s.meditation),
+                Text(bands ? 'CAL' : s.meditation),
               ],
             ),
+            if (bands)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '/100 · ${s.powerFormula}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context).disabledColor,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

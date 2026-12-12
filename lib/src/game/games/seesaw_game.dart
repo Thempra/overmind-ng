@@ -5,6 +5,7 @@ import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 
 import '../../eeg/eeg_data.dart';
+import '../../eeg/power_source.dart';
 import '../mind_game_session.dart';
 import '../signal_processor.dart';
 
@@ -16,10 +17,17 @@ import '../signal_processor.dart';
 //  bola en el campo del rival al terminar cada ronda.
 // ===========================================================================
 class SeesawLogic extends GameLogic {
-  SeesawLogic({required this.eegs, required this.cal});
+  SeesawLogic({
+    required this.eegs,
+    required this.cal,
+    this.power = esensePowerProbe,
+  });
 
   final List<EegData?> eegs;
   final Calibrator cal;
+
+  /// Fuente de potencia (eSense o bandas).
+  final PowerProbe power;
 
   double _ball = 0.5; // 0 = lado jug.1, 1 = lado jug.2
   double _smoothA = 0, _smoothB = 0;
@@ -34,7 +42,8 @@ class SeesawLogic extends GameLogic {
   /// "Calma" normalizada del jugador i respecto a su baseline de calibración.
   double _drive(EegData? e, double base) {
     if (e == null) return 0;
-    final calm = e.meditation - e.attention; // eje opuesto
+    final p = power(e);
+    final calm = p.meditation - p.attention; // eje opuesto
     final norm = ((calm - base) / 30).clamp(-1.0, 1.0);
     return norm;
   }
@@ -80,7 +89,7 @@ class SeesawLogic extends GameLogic {
   @override
   double meterValue() {
     final e = eegs.firstWhere((x) => x != null, orElse: () => eegs.first);
-    return (e?.meditation ?? 0) / 100;
+    return e == null ? 0 : power(e).meditation / 100;
   }
 
   @override

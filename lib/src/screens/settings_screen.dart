@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../eeg/eeg_data.dart';
+import '../eeg/power_mode.dart';
 import '../i18n/l10n.dart';
 import '../ble/neurosky_ble.dart';
 import '../state/eeg_store.dart';
+import '../state/power_mode_controller.dart';
 import '../theme.dart';
 import 'mode_selection_screen.dart';
 
@@ -68,6 +71,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final store = context.watch<EegStore>();
     final l10n = context.watch<LocaleController>();
+    final power = context.watch<PowerModeController>();
     final s = l10n.s;
 
     return Scaffold(
@@ -125,7 +129,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // dispositivos disponibles (se actualizan en vivo durante el escaneo)
           ..._discoveredList(store, s),
           // dispositivos conectados
-          ..._deviceList(store, s),
+          ..._deviceList(store, s, power),
+          const Divider(height: 40, color: OvermindColors.panelBorder),
+
+          _sectionIcon(s.powerSource, Icons.monitor_heart_outlined,
+              OvermindColors.p1Cyan),
+          const SizedBox(height: 12),
+          _powerToggle(power, s),
           const Divider(height: 40, color: OvermindColors.panelBorder),
 
           _sectionIcon(s.language, Icons.language, OvermindColors.shield),
@@ -266,7 +276,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
   }
 
-  List<Widget> _deviceList(EegStore store, AppStrings s) {
+  List<Widget> _deviceList(
+      EegStore store, AppStrings s, PowerModeController power) {
     final list = store.connected;
     if (list.isEmpty) {
       return [
@@ -300,7 +311,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${e.name}  ·  ATN ${e.attention}  MDT ${e.meditation}',
+                  // Se muestra lo que de verdad mueve el juego, no el valor
+                  // crudo de eSense: en modo bandas ATN/MDT serían mentira.
+                  '${e.name}  ·  ${_deviceChip(e, power, s)}',
                   style: const TextStyle(color: OvermindColors.text),
                 ),
               ),
@@ -377,6 +390,118 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// "ATN 72 MDT 40" (eSense) o "ENG 61 CAL 44" (bandas).
+  String _deviceChip(EegData e, PowerModeController power, AppStrings s) {
+    final p = power.resolve(e);
+    final att = p.attention.round();
+    final med = p.meditation.round();
+    if (p.mode == EegPowerMode.bands) {
+      return '${s.powerBands}  ·  ENG $att  CAL $med';
+    }
+    return 'ATN $att  MDT $med';
+  }
+
+  /// Dos chips excluyentes + estado de calibración cuando toca.
+  Widget _powerToggle(PowerModeController power, AppStrings s) {
+    final bands = power.mode == EegPowerMode.bands;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _powerChip(
+              label: s.powerEsense,
+              on: !bands,
+              onTap: () => power.setMode(EegPowerMode.esense),
+            ),
+            const SizedBox(width: 10),
+            _powerChip(
+              label: s.powerBands,
+              on: bands,
+              onTap: () => power.setMode(EegPowerMode.bands),
+            ),
+          ],
+        ),
+        if (bands) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(
+                power.baseline.isReady ? Icons.check_circle : Icons.timelapse,
+                size: 16,
+                color: power.baseline.isReady
+                    ? OvermindColors.shield
+                    : OvermindColors.textDim,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  power.baseline.isReady
+                      ? s.baselineReady
+                      : '${s.calibrating} '
+                          '${power.baseline.samples}/${power.baseline.target}',
+                  style: const TextStyle(
+                    color: OvermindColors.textDim,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: power.recalibrate,
+                child: Text(s.recalibrate),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              s.powerFormula,
+              style: const TextStyle(
+                color: OvermindColors.textDim,
+                fontSize: 11,
+                letterSpacing: 0.4,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _powerChip({
+    required String label,
+    required bool on,
+    required VoidCallback onTap,
+  }) {
+    const accent = OvermindColors.p1Cyan;
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? accent.withOpacity(0.18) : OvermindColors.panel,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: on ? accent : OvermindColors.panelBorder,
+              width: 1.4,
+            ),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+              color: on ? accent : OvermindColors.textDim,
+            ),
+          ),
+        ),
+      ),
     );
   }
 

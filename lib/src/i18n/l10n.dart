@@ -74,6 +74,14 @@ class AppStrings {
     required this.reconnecting,
     required this.reconnectingHint,
     required this.demoChip,
+    required this.powerSource,
+    required this.powerEsense,
+    required this.powerBands,
+    required this.recalibrate,
+    required this.calibrating,
+    required this.calibratingHint,
+    required this.baselineReady,
+    required this.powerFormula,
   });
 
   final String playerMode;
@@ -163,6 +171,14 @@ class AppStrings {
 
   /// Chip que marca un dispositivo simulado (no datos reales).
   final String demoChip;
+  final String powerSource;
+  final String powerEsense;
+  final String powerBands;
+  final String recalibrate;
+  final String calibrating;
+  final String calibratingHint;
+  final String baselineReady;
+  final String powerFormula;
 
   static const es = AppStrings._(
     playerMode: 'Jugador',
@@ -232,6 +248,14 @@ class AppStrings {
     reconnecting: 'RECONECTANDO',
     reconnectingHint: 'Sin datos del casco. La partida sigue al reconectar.',
     demoChip: 'DEMO',
+    powerSource: 'Fuente de señal',
+    powerEsense: 'eSense (NeuroSky)',
+    powerBands: 'Bandas crudas',
+    recalibrate: 'Recalibrar',
+    calibrating: 'Calibrando',
+    calibratingHint: 'Mantente quieto y mira al frente',
+    baselineReady: 'Línea base lista',
+    powerFormula: 'ENG = β/(α+θ) · CAL = (α+θ)/β',
   );
 
   static const en = AppStrings._(
@@ -300,6 +324,14 @@ class AppStrings {
     reconnecting: 'RECONNECTING',
     reconnectingHint: 'No headset data. The match resumes on reconnect.',
     demoChip: 'DEMO',
+    powerSource: 'Signal source',
+    powerEsense: 'eSense (NeuroSky)',
+    powerBands: 'Raw bands',
+    recalibrate: 'Recalibrate',
+    calibrating: 'Calibrating',
+    calibratingHint: 'Sit still and look straight ahead',
+    baselineReady: 'Baseline ready',
+    powerFormula: 'ENG = β/(α+θ) · CAL = (α+θ)/β',
   );
 }
 

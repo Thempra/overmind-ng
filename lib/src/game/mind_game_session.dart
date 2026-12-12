@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../eeg/eeg_data.dart';
+import '../eeg/power_source.dart';
 import '../i18n/l10n.dart';
 import '../state/eeg_store.dart';
+import '../state/power_mode_controller.dart';
 import '../state/progress_controller.dart';
 import 'signal_processor.dart';
 
@@ -51,8 +53,13 @@ class MindGameSession extends StatefulWidget {
   final int durationSec;
   final List<int> slots;
 
-  /// Recibe los EEG (1 o 2, pueden ser null) y el calibrador con el baseline.
-  final GameLogic Function(List<EegData?> eegs, Calibrator cal) logicBuilder;
+  /// Recibe los EEG (1 o 2, pueden ser null), el calibrador con el baseline y
+  /// el resolutor de potencia activo (eSense o bandas).
+  final GameLogic Function(
+    List<EegData?> eegs,
+    Calibrator cal,
+    PowerProbe power,
+  ) logicBuilder;
 
   @override
   State<MindGameSession> createState() => _MindGameSessionState();
@@ -65,6 +72,9 @@ class _MindGameSessionState extends State<MindGameSession> {
   late GameLogic _logic;
   late final List<EegData?> _eegs;
   _Phase _phase = _Phase.calibrate;
+
+  /// Fuente de potencia activa, capturada una vez al arrancar la sesión.
+  PowerProbe _power = esensePowerProbe;
   double _t = 0;
   int _finalScore = 0;
   bool _isRecord = false;
@@ -80,6 +90,12 @@ class _MindGameSessionState extends State<MindGameSession> {
       DeviceOrientation.landscapeRight,
     ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    try {
+      _power = context.read<PowerModeController>().resolve;
+    } catch (_) {
+      // Sin provider (tests, previews): eSense directo.
+      _power = esensePowerProbe;
+    }
     final store = context.read<EegStore>();
     _eegs = widget.slots.map((s) => store.devices[s]).toList();
     _logic = _PlaceholderLogic();
@@ -92,10 +108,13 @@ class _MindGameSessionState extends State<MindGameSession> {
         _calT += dt;
         final e = _eegs.firstWhere(
             (e) => e != null, orElse: () => _eegs.first);
-        if (e != null) _cal.add(e.attention.toDouble(), e.meditation.toDouble());
+        if (e != null) {
+          final p = _power(e);
+          _cal.add(p.attention, p.meditation);
+        }
         if (_calT >= 5) {
           // Calibración hecha: crear la lógica real del juego.
-          _logic = widget.logicBuilder(_eegs, _cal);
+          _logic = widget.logicBuilder(_eegs, _cal, _power);
           _game.swapLogic(_logic);
           setState(() {
             _phase = _Phase.play;

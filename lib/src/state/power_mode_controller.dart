@@ -33,6 +33,10 @@ class PowerModeController extends ChangeNotifier {
 
   EegPowerMode _mode;
   bool _loaded = false;
+
+  /// Último `packetSeq` aprendido por instancia de [EegData]: la UI puede
+  /// llamar a [resolve] en cada rebuild sin contaminar la calibración.
+  final Map<int, int> _lastSeq = {};
   bool _baselineWasReady = false;
 
   EegPowerMode get mode => _mode;
@@ -43,8 +47,12 @@ class PowerModeController extends ChangeNotifier {
   EegPowerResolver get resolver => _resolver;
 
   /// Resuelve una lectura y, si la línea base acaba de completarse, la guarda.
-  EegPower resolve(EegData eeg) {
-    final power = _resolver.resolve(eeg);
+  EegPower resolve(EegData? eeg) {
+    if (eeg == null) return EegPower.zeros;
+    final key = identityHashCode(eeg);
+    final learn = _lastSeq[key] != eeg.packetSeq;
+    if (learn) _lastSeq[key] = eeg.packetSeq;
+    final power = _resolver.resolve(eeg, learn: learn);
     if (!_baselineWasReady && baseline.isReady) {
       _baselineWasReady = true;
       // No se await: el frame no puede esperar al disco.
@@ -71,19 +79,24 @@ class PowerModeController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Cambia de fuente. La UI se entera **antes** de tocar el disco: si se
+  /// esperaba primero al `remove`/`set`, el rebuild no llegaba hasta que
+  /// terminara el I/O (y en tests, con tiempo falso, no llegaba nunca).
   Future<void> setMode(EegPowerMode mode) async {
     if (_mode == mode) return;
     _mode = mode;
     _resolver.mode = mode;
     // Cambiar de fuente invalida la calibración de la otra: la línea base de
     // bandas se recalcula al volver, para no arrastrar una sesión vieja.
-    if (mode == EegPowerMode.bands) {
+    final droppedBaseline = mode == EegPowerMode.bands;
+    if (droppedBaseline) {
       baseline.reset();
       _baselineWasReady = false;
-      await _store.remove(baselineKey);
     }
     notifyListeners();
+
     await _store.set(modeKey, mode.id);
+    if (droppedBaseline) await _store.remove(baselineKey);
   }
 
   /// Vuelve a calibrar: 20 s desde cero.

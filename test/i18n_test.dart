@@ -75,6 +75,14 @@ const List<_Field> _fields = [
   ('reconnecting', _reconnecting),
   ('reconnectingHint', _reconnectingHint),
   ('demoChip', _demoChip),
+  ('powerSource', _powerSource),
+  ('powerEsense', _powerEsense),
+  ('powerBands', _powerBands),
+  ('recalibrate', _recalibrate),
+  ('calibrating', _calibrating),
+  ('calibratingHint', _calibratingHint),
+  ('baselineReady', _baselineReady),
+  ('powerFormula', _powerFormula),
 ];
 
 String _playerMode(AppStrings s) => s.playerMode;
@@ -142,6 +150,14 @@ String _signalBadHint(AppStrings s) => s.signalBadHint;
 String _reconnecting(AppStrings s) => s.reconnecting;
 String _reconnectingHint(AppStrings s) => s.reconnectingHint;
 String _demoChip(AppStrings s) => s.demoChip;
+String _powerSource(AppStrings s) => s.powerSource;
+String _powerEsense(AppStrings s) => s.powerEsense;
+String _powerBands(AppStrings s) => s.powerBands;
+String _recalibrate(AppStrings s) => s.recalibrate;
+String _calibrating(AppStrings s) => s.calibrating;
+String _calibratingHint(AppStrings s) => s.calibratingHint;
+String _baselineReady(AppStrings s) => s.baselineReady;
+String _powerFormula(AppStrings s) => s.powerFormula;
 
 /// Claves nuevas de esta iteración (las que faltaban para cerrar el i18n).
 const List<String> _newKeys = [
@@ -172,11 +188,25 @@ const List<String> _newKeys = [
   'reconnecting',
   'reconnectingHint',
   'demoChip',
+  'powerSource',
+  'powerEsense',
+  'powerBands',
+  'recalibrate',
+  'calibrating',
+  'calibratingHint',
+  'baselineReady',
+  'powerFormula',
 ];
 
 /// Claves cuyo texto es legítimamente idéntico en ambos idiomas (marca
 /// registrada / término técnico que no se traduce).
-const Set<String> _sameInBoth = {'bluetooth', 'demo', 'demoChip'};
+const Set<String> _sameInBoth = {
+  'bluetooth',
+  'demo',
+  'demoChip',
+  'powerEsense',
+  'powerFormula',
+};
 
 void main() {
   late Directory tmp;

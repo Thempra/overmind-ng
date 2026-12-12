@@ -7,6 +7,7 @@ import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 
 import '../../eeg/eeg_data.dart';
+import '../../eeg/power_source.dart';
 import '../mind_game_session.dart';
 import '../signal_processor.dart';
 
@@ -22,10 +23,17 @@ const _white = Color(0xFFFFFFFF);
 const _white54 = Color(0x8AFFFFFF);
 
 class BalloonLogic extends GameLogic {
-  BalloonLogic({required this.eeg, required this.cal});
+  BalloonLogic({
+    required this.eeg,
+    required this.cal,
+    this.power = esensePowerProbe,
+  });
 
   final EegData? eeg;
   final Calibrator cal;
+
+  /// Fuente de potencia (eSense o bandas). Por defecto eSense, como siempre.
+  final PowerProbe power;
 
   late AdaptiveThreshold _adaptive;
   final Hysteresis _zone = Hysteresis();
@@ -45,7 +53,7 @@ class BalloonLogic extends GameLogic {
     _size = size;
     _game = game;
     _adaptive = AdaptiveThreshold(math.max(30.0, cal.medMean + 8));
-    _smooth = eeg?.meditation.toDouble() ?? cal.medMean;
+    _smooth = eeg == null ? cal.medMean : power(eeg).meditation;
 
     try {
       _pop = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
@@ -61,7 +69,7 @@ class BalloonLogic extends GameLogic {
 
   @override
   void update(double dt, double t) {
-    final med = eeg?.meditation.toDouble() ?? 50;
+    final med = eeg == null ? 50.0 : power(eeg).meditation;
     _smooth = SignalProcessor.ema(_smooth, med, 0.25);
     final th = _adaptive.value;
     final inZone = _zone.feed(_smooth, th, th - 8);
@@ -89,7 +97,7 @@ class BalloonLogic extends GameLogic {
   }
 
   @override
-  double meterValue() => (eeg?.meditation ?? 0) / 100;
+  double meterValue() => eeg == null ? 0 : power(eeg).meditation / 100;
 
   @override
   int score() => _pops * 50;

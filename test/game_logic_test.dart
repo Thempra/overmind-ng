@@ -7,6 +7,7 @@ import 'package:overmind/src/eeg/eeg_data.dart';
 import 'package:overmind/src/game/games/balloon_game.dart';
 import 'package:overmind/src/game/games/falcon_game.dart';
 import 'package:overmind/src/game/games/seesaw_game.dart';
+import 'package:overmind/src/eeg/power_source.dart';
 import 'package:overmind/src/game/mental_games.dart';
 import 'package:overmind/src/game/signal_processor.dart';
 
@@ -153,14 +154,14 @@ void main() {
     test('launch construye la lógica de cada juego', () {
       final eegs = [eegWith(), null];
       expect(
-        MentalGame.balloon.launch(eegs, calBaseline()),
+        MentalGame.balloon.launch(eegs, calBaseline(), esensePowerProbe),
         isA<BalloonLogic>(),
       );
       expect(
-        MentalGame.seesaw.launch(eegs, calBaseline()),
+        MentalGame.seesaw.launch(eegs, calBaseline(), esensePowerProbe),
         isA<SeesawLogic>(),
       );
-      expect(MentalGame.falcon.launch(eegs, calBaseline()), isA<FalconLogic>());
+      expect(MentalGame.falcon.launch(eegs, calBaseline(), esensePowerProbe), isA<FalconLogic>());
     });
   });
 }
