@@ -7,6 +7,7 @@ import 'src/screens/home_screen.dart';
 import 'src/state/battle_theme_controller.dart';
 import 'src/state/eeg_store.dart';
 import 'src/state/mode_controller.dart';
+import 'src/state/power_mode_controller.dart';
 import 'src/state/progress_controller.dart';
 import 'src/theme.dart';
 
@@ -34,6 +35,11 @@ Future<void> main() async {
   final locale = LocaleController();
   await locale.load();
 
+  // Modo de potencia (eSense vs bandas crudas): se resuelve antes del primer
+  // frame por el mismo motivo que el idioma.
+  final power = PowerModeController();
+  await power.load();
+
   runApp(
     MultiProvider(
       providers: [
@@ -42,6 +48,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: locale),
         ChangeNotifierProvider.value(value: themeController),
         ChangeNotifierProvider.value(value: progress),
+        ChangeNotifierProvider.value(value: power),
       ],
       child: const OvermindApp(),
     ),

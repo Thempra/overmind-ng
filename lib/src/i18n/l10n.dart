@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
+
+import '../state/settings_store.dart';
 
 /// Textos de la interfaz en español e inglés.
 class AppStrings {
@@ -307,50 +307,22 @@ class AppStrings {
 /// de la aplicación (mismo patrón local-first que el tema y el progreso: sin
 /// plugins ni servicios externos).
 class LocaleSettingsStore {
-  LocaleSettingsStore({Future<Directory> Function()? dirProvider})
-      : _dirProvider = dirProvider ?? getApplicationSupportDirectory;
+  LocaleSettingsStore({Future<Directory> Function()? dirProvider, SettingsStore? store})
+      : _store = store ?? SettingsStore(dirProvider: dirProvider);
 
-  static const fileName = 'settings.json';
+  static const fileName = SettingsStore.defaultFileName;
   static const localeKey = 'locale';
 
-  final Future<Directory> Function() _dirProvider;
-
-  Future<File> _file() async {
-    final dir = await _dirProvider();
-    if (!await dir.exists()) await dir.create(recursive: true);
-    return File('${dir.path}/$fileName');
-  }
+  final SettingsStore _store;
 
   /// Devuelve el código guardado, o `null` si no hay fichero/clave legible.
   Future<String?> readLocale() async {
-    try {
-      final f = await _file();
-      if (!await f.exists()) return null;
-      final decoded = jsonDecode(await f.readAsString());
-      if (decoded is! Map) return null;
-      final code = decoded[localeKey];
-      return code is String && code.isNotEmpty ? code : null;
-    } catch (_) {
-      // Fichero corrupto o sin permisos: se ignora y se usa el fallback.
-      return null;
-    }
+    final code = await _store.get(localeKey);
+    return code is String && code.isNotEmpty ? code : null;
   }
 
   /// Guarda el código conservando el resto de claves de `settings.json`.
-  Future<void> writeLocale(String code) async {
-    try {
-      final f = await _file();
-      var data = <String, dynamic>{};
-      if (await f.exists()) {
-        final decoded = jsonDecode(await f.readAsString());
-        if (decoded is Map) data = decoded.cast<String, dynamic>();
-      }
-      data[localeKey] = code;
-      await f.writeAsString(jsonEncode(data));
-    } catch (_) {
-      // Persistir es best-effort: la app sigue funcionando sin disco.
-    }
-  }
+  Future<void> writeLocale(String code) => _store.set(localeKey, code);
 }
 
 /// Controla el idioma activo y expone los textos correspondientes.
