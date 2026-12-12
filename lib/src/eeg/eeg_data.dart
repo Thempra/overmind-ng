@@ -81,11 +81,32 @@ class EegData extends ChangeNotifier {
 
   /// Normalización original del proyecto Android:
   /// prodelta = (1/rawdelta) * 1_000_000   y luego  * 100 / 1800.
+  ///
+  /// **Ojo: es DECRECIENTE** (`1/raw`), así que una banda con más potencia
+  /// salía con la barra más baja. Se mantiene por compatibilidad con el port,
+  /// pero la UI y el modo bandas usan [bandPercent], que sí es monótona.
   double _proc(double raw) {
     if (raw <= 0) return 0;
     final p = (1 / raw) * 1000000;
     final v = (p * 100) / 1800;
     return v.clamp(0.0, 100.0);
+  }
+
+  /// Potencia de banda de referencia: a esta potencia la barra marca 50.
+  /// Sale de la escala que asumía la fórmula del original (raw ≈ 1e8/(1800·v)).
+  static const bandRef = 1000.0;
+
+  /// Mapa **monótono creciente** raw → 0-100 (saturación suave, sin cortes).
+  static double bandPercent(double raw) {
+    if (raw <= 0) return 0;
+    return (100 * raw / (raw + bandRef)).clamp(0.0, 100.0);
+  }
+
+  /// Inversa de [bandPercent]: el "raw" que produce un porcentaje dado.
+  /// La usa el simulador para fabricar bandas coherentes con la vista.
+  static double rawForPercent(double percent) {
+    final p = percent.clamp(0.5, 99.5);
+    return bandRef * p / (100 - p);
   }
 
   double get delta => _proc(rawDelta);
@@ -191,13 +212,15 @@ class EegData extends ChangeNotifier {
         'Attention': attention.toDouble(),
         'Meditation': meditation.toDouble(),
         'Blink': blinkStrength.toDouble(),
-        'Delta': delta,
-        'Theta': theta,
-        'Low Alpha': lalpha,
-        'High Alpha': halpha,
-        'Low Beta': lbeta,
-        'High Beta': hbeta,
-        'Low Gamma': lgamma,
-        'High Gamma': hgamma,
+        // OJO: la gráfica de "niveles de mente" usa el mapa monótono, no el
+        // `_proc` heredado (que invertía las barras).
+        'Delta': bandPercent(rawDelta),
+        'Theta': bandPercent(rawTheta),
+        'Low Alpha': bandPercent(rawLowAlpha),
+        'High Alpha': bandPercent(rawHighAlpha),
+        'Low Beta': bandPercent(rawLowBeta),
+        'High Beta': bandPercent(rawHighBeta),
+        'Low Gamma': bandPercent(rawLowGamma),
+        'High Gamma': bandPercent(rawHighGamma),
       };
 }

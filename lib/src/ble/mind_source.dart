@@ -31,6 +31,12 @@ class SimulatedMindSource extends MindSource {
   final Random _rng;
   final _controller = StreamController<EegData>.broadcast();
   Timer? _timer;
+  /// Estado latente del que se derivan **a la vez** eSense y bandas, para que
+  /// subir el engagement suba también el puntaje derivado del modo raw. Si las
+  /// bandas se generaran por su cuenta, el modo "bandas crudas" sería ruido
+  /// puro en escritorio (única plataforma donde se puede probar sin casco).
+  double _engagement = 0.5;
+  double _relax = 0.5;
   double _attention = 50;
   double _meditation = 50;
   bool _disposed = false;
@@ -60,18 +66,30 @@ class SimulatedMindSource extends MindSource {
     if (_timer != null) return;
     _timer = Timer.periodic(const Duration(milliseconds: 900), (_) {
       if (_disposed) return;
-      _attention = _walk(_attention, 5, 95, 12);
-      _meditation = _walk(_meditation, 5, 95, 8);
+      _engagement = _walk(_engagement, 0.05, 0.95, 0.12);
+      // La calma se mueve más despacio: es el eje lento (alfa/teta) y así el
+      // denominador del ratio no se come la señal de engagement.
+      _relax = _walk(_relax, 0.05, 0.95, 0.05);
 
-      // Ondas: meditación favorece delta/theta/alpha; atención beta/gamma.
-      final delta = _walk(40, 10, 90, 6);
-      final theta = _walk(45, 10, 90, 6);
-      final lalpha = _walk(45 - _attention * 0.3, 5, 90, 8);
-      final balpha = _walk(_attention * 0.5, 5, 90, 8);
-      final lbeta = _walk(30 + _attention * 0.3, 5, 95, 8);
-      final hbeta = _walk(20 + _attention * 0.4, 5, 95, 8);
-      final lgamma = _walk(15 + _attention * 0.25, 5, 90, 8);
-      final hgamma = _walk(10 + _attention * 0.2, 5, 90, 8);
+      // eSense derivado del estado latente (con algo de ruido para que no sea
+      // una recta perfecta).
+      _attention = (_walk(5 + 90 * _engagement, 5, 95, 4)).roundToDouble();
+      _meditation = (_walk(5 + 90 * _relax, 5, 95, 4)).roundToDouble();
+
+      // Bandas relativas coherentes: β manda con engagement, α+θ con relax.
+      final noise = 1 + (_rng.nextDouble() - 0.5) * 0.25;
+      final betaPct = _walk(8 + 80 * _engagement, 4, 94, 3) * noise;
+      final alphaPct = _walk(22 + 38 * _relax, 6, 90, 3) * noise;
+      final thetaPct = _walk(14 + 22 * _relax, 6, 80, 3) * noise;
+      final deltaPct = _walk(30, 12, 70, 6) * noise;
+      final gammaPct = _walk(8 + 30 * _engagement, 3, 60, 5) * noise;
+
+      final lalpha = alphaPct * 0.6;
+      final balpha = alphaPct * 0.4;
+      final lbeta = betaPct * 0.65;
+      final hbeta = betaPct * 0.35;
+      final lgamma = gammaPct * 0.7;
+      final hgamma = gammaPct * 0.3;
 
       // poorSignal casi siempre bueno, de vez en cuando malo.
       final poorSignal = _rng.nextDouble() < 0.05 ? 120 : 0;
@@ -84,26 +102,20 @@ class SimulatedMindSource extends MindSource {
         meditation: _meditation.round(),
         blinkStrength: blink,
         blinkDetected: blink > 60,
-        rawDelta: _invPercent(delta),
-        rawTheta: _invPercent(theta),
-        rawLowAlpha: _invPercent(lalpha),
-        rawHighAlpha: _invPercent(balpha),
-        rawLowBeta: _invPercent(lbeta),
-        rawHighBeta: _invPercent(hbeta),
-        rawLowGamma: _invPercent(lgamma),
-        rawHighGamma: _invPercent(hgamma),
+        // raw coherente con la vista: `bandPercent(raw) ≈ pct` y, sobre todo,
+        // el raw CRECE con la potencia real (los ratios de BandPowers tienen
+        // así el signo correcto).
+        rawDelta: EegData.rawForPercent(deltaPct),
+        rawTheta: EegData.rawForPercent(thetaPct),
+        rawLowAlpha: EegData.rawForPercent(lalpha),
+        rawHighAlpha: EegData.rawForPercent(balpha),
+        rawLowBeta: EegData.rawForPercent(lbeta),
+        rawHighBeta: EegData.rawForPercent(hbeta),
+        rawLowGamma: EegData.rawForPercent(lgamma),
+        rawHighGamma: EegData.rawForPercent(hgamma),
       );
       if (!_controller.isClosed) _controller.add(_eeg);
     });
-  }
-
-  /// Inversa de la normalización del original: dado el % a mostrar,
-  /// devuelve un "raw" que lo reproduzca (solo para simulación).
-  double _invPercent(double percent) {
-    // p = (1/raw)*1e6 ; v = p*100/1800 = raw -> (1/raw)*1e6*100/1800
-    // => raw = (1e8) / (v*1800)
-    final v = percent.clamp(1.0, 100.0);
-    return (1e8) / (v * 1800);
   }
 
   @override
