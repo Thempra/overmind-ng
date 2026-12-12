@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -6,7 +7,7 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../eeg/eeg_data.dart';
-import '../eeg/thinkgear_parser.dart';
+import '../eeg/thinkgear_capture_sink.dart';
 import 'mind_source.dart';
 
 /// Resultado de escaneo o vínculo: dispositivo BLE (LE) o Classic/SPP.
@@ -54,11 +55,13 @@ class NeuroSkyBle extends MindSource {
 
   final EegData _eeg =
       EegData(address: '', name: '', slot: 0);
-  final ThinkGearParser _parser = ThinkGearParser();
   final _controller = StreamController<EegData>.broadcast();
 
   StreamSubscription<List<int>>? _sub;
-  bool _dataFound = false;
+
+  /// Aplica todas las capturas de cada `notify` BLE al [_eeg].
+  late final ThinkGearCaptureSink _sink =
+      ThinkGearCaptureSink(eeg: _eeg);
 
   @override
   String get id => device.remoteId.str;
@@ -271,6 +274,20 @@ class NeuroSkyBle extends MindSource {
 
     await device.discoverServices();
 
+    // Android reparte los slots de radio entre los enlaces activos. Con dos
+    // cascos conectados a la vez, `balanced` puede dejar a uno sin ventanas de
+    // recepción y el otro lo "hambrea" (uno recibe a 1 Hz y el otro a 0,1 Hz).
+    // `high` no garantiza nada, pero es la palanca que expone el SO.
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        await device.requestConnectionPriority(
+          connectionPriorityRequest: ConnectionPriority.high,
+        );
+      } catch (_) {
+        // Algunos fabricantes no implementan el comando; no es fatal.
+      }
+    }
+
     final services = device.servicesList;
     // Suscribirse a toda característica con notify y dejar que el parser filtre.
     for (final service in services) {
@@ -322,28 +339,9 @@ class NeuroSkyBle extends MindSource {
   }
 
   void _onBytes(List<int> data) {
-    if (_dataFound) return;
-    final captures = _parser.addBytes(Uint8List.fromList(data));
-    for (final c in captures) {
-      _eeg.applyCapture(
-        signal: c.poorSignal,
-        attention: c.attention,
-        meditation: c.meditation,
-        rawDelta: c.rawDelta.toDouble(),
-        rawTheta: c.rawTheta.toDouble(),
-        rawLowAlpha: c.rawLowAlpha.toDouble(),
-        rawHighAlpha: c.rawHighAlpha.toDouble(),
-        rawLowBeta: c.rawLowBeta.toDouble(),
-        rawHighBeta: c.rawHighBeta.toDouble(),
-        rawLowGamma: c.rawLowGamma.toDouble(),
-        rawHighGamma: c.rawHighGamma.toDouble(),
-        blinkStrength: c.blinkStrength,
-        blinkDetected: c.blinkDetected,
-      );
-      _dataFound = true;
-      if (!_controller.isClosed) _controller.add(_eeg);
-      break;
-    }
+    final applied = _sink.feed(data);
+    if (applied == 0) return;
+    if (!_controller.isClosed) _controller.add(_eeg);
   }
 
   @override

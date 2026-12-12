@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../ble/mind_source.dart';
@@ -17,6 +19,9 @@ class EegStore extends ChangeNotifier {
 
   final List<EegData?> _devices = List.filled(maxDevices, null);
   final List<MindSource?> _sources = List.filled(maxDevices, null);
+
+  /// Cola que serializa las conexiones (§ multi-casco BLE).
+  Future<void> _connectQueue = Future<void>.value();
 
   bool _scanning = false;
   String? _permissionError;
@@ -125,6 +130,22 @@ class EegStore extends ChangeNotifier {
   /// Devuelve null si no hay slot libre; si la conexión falla, propaga la
   /// excepción (el UI la mostrará) y limpia el slot.
   Future<void> connectBle(MindDevice device) async {
+    // Dos toques simultáneos en la lista de dispositivos abrirían dos
+    // negociaciones RADIO en paralelo: el primero se queda con los slots de
+    // conexión y el segundo termina en timeout (o ambos a medio negociar).
+    // Se serializa la conexión; los jugadores se conectan uno detrás de otro.
+    final previous = _connectQueue;
+    final gate = Completer<void>();
+    _connectQueue = gate.future;
+    await previous;
+    try {
+      await _connectNow(device);
+    } finally {
+      gate.complete();
+    }
+  }
+
+  Future<void> _connectNow(MindDevice device) async {
     final slot = nextFreeSlot;
     if (slot == null) {
       throw StateError('No hay slots libres (máximo $maxDevices)');

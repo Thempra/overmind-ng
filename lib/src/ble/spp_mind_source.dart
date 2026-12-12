@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import '../eeg/eeg_data.dart';
-import '../eeg/thinkgear_parser.dart';
+import '../eeg/thinkgear_capture_sink.dart';
 import 'mind_source.dart';
 
 /// Dispositivo Classic/SPP vinculado devuelto por el canal nativo.
@@ -110,8 +110,9 @@ class SppMindSource extends MindSource {
   final SppClient _client;
 
   final EegData _eeg = EegData(address: '', name: '', slot: 0);
-  final ThinkGearParser _parser = ThinkGearParser();
   final _controller = StreamController<EegData>.broadcast();
+
+  late final ThinkGearCaptureSink _sink = ThinkGearCaptureSink(eeg: _eeg);
 
   StreamSubscription<Uint8List>? _bytesSub;
   StreamSubscription<void>? _closedSub;
@@ -141,23 +142,9 @@ class SppMindSource extends MindSource {
   }
 
   void _onBytes(Uint8List data) {
-    final captures = _parser.addBytes(data);
-    for (final c in captures) {
-      _eeg.applyCapture(
-        signal: c.poorSignal,
-        attention: c.attention,
-        meditation: c.meditation,
-        rawDelta: c.rawDelta.toDouble(),
-        rawTheta: c.rawTheta.toDouble(),
-        rawLowAlpha: c.rawLowAlpha.toDouble(),
-        rawHighAlpha: c.rawHighAlpha.toDouble(),
-        rawLowBeta: c.rawLowBeta.toDouble(),
-        rawHighBeta: c.rawHighBeta.toDouble(),
-        rawLowGamma: c.rawLowGamma.toDouble(),
-        rawHighGamma: c.rawHighGamma.toDouble(),
-      );
-      if (!_controller.isClosed) _controller.add(_eeg);
-    }
+    final applied = _sink.feed(data);
+    if (applied == 0) return;
+    if (!_controller.isClosed) _controller.add(_eeg);
   }
 
   @override

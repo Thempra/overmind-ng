@@ -51,3 +51,6 @@ android/key.properties
 *.jks
 *.keystore
 *.p12
+
+# Planes locales de Hermes (no versionar)
+.hermes/
