@@ -557,7 +557,7 @@ git commit -m "feat(spp): EegStore fusiona vinculados LE+Classic y enruta la con
 - [ ] **Step 1: Cambios exactos**
 
 - L53: `setState(() => _connectingId = d.device.remoteId.str);` → `setState(() => _connectingId = d.id);`
-- L328: `const Icon(Icons.bluetooth, color: OvermindColors.evaCyan, size: 20),` → `Icon(d.isClassic ? Icons.cable : Icons.bluetooth, color: OvermindColors.evaCyan, size: 20),`
+- L328: `const Icon(Icons.bluetooth, color: OvermindColors.p1Cyan, size: 20),` → `Icon(d.isClassic ? Icons.cable : Icons.bluetooth, color: OvermindColors.p1Cyan, size: 20),`
 - L336-338: el `Text(...)` del nombre → `Text(d.name, ...)`
 - L346: `d.rssi != 0 ? '${d.rssi} dBm' : s.bondedLabel,` → `d.isClassic ? 'SPP' : (d.rssi != 0 ? '${d.rssi} dBm' : s.bondedLabel),`
 - L362 y L365: `_connectingId == d.device.remoteId.str` → `_connectingId == d.id`
