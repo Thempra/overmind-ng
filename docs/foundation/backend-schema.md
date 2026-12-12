@@ -31,8 +31,10 @@ address (String, p.ej. `sim:0` o MAC), name, slot, signal (poorSignal 0-200),
 attention 0-100, meditation 0-100, blinkStrength, blinkDetected, blinkSeq
 (monoctrónico, protege contra doble consumo), raw{Delta,Theta,LowAlpha,
 HighAlpha,LowBeta,HighBeta,LowGamma,HighGamma} (uint ASIC), getters proc
-`delta..hgamma` (normalización TRD §2), `power = (att+med)/2`, `bands` (map
-11 claves para el analizador).
+`delta..hgamma` (**decrecientes**, normalización heredada: no usar para
+ratios), `bandPercent` estático (monótono, TRD §6), `power = (att+med)/2`,
+`bands` (map de 8 claves 0-100 ya normalizadas para el analizador),
+`signalQuality` (`ok | weak | offline`) y `packetSeq` (dedupe en el resolutor).
 
 ### MindDevice
 id (=remoteId/MAC), name, `isClassic`, bleDevice? (FlutterBluePlus).
@@ -54,6 +56,22 @@ los duelos temáticos aún no puntúan → abierto).
 Reglas de racha: gap 1 d → +1; gap 2 d y congelador sin usar → consume
 congelador, +1; resto → reset a 1; cada 7 días de racha se gana 1 congelador.
 Lecturas/escrituras best-effort (fallos silenciosos de I/O tolerados a propósito).
+
+### `settings.json` (SettingsStore → LocaleSettingsStore, PowerModeController)
+```json
+{
+  "locale":     "es" | "en",
+  "powerMode":  "esense" | "bands",
+  "powerBaseline": {
+    "target": int, "samples": int,
+    "logEngage": [double], "logRelax": [double]
+  }
+}
+```
+Read-merge-write: cada controlador escribe sólo sus claves. `powerBaseline` es
+la línea base **congelada** de la sesión anterior (mediana + MAD sobre
+`log(ratio)`, ver TRD §6); si falta o está corrupta, se recalibra sola en 20
+muestras. Ids de modo estables en disco: no renombrar sin migración.
 
 ### `battle_theme.json` (BattleThemeController)
 ```json

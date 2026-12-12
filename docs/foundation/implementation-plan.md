@@ -50,6 +50,6 @@ criterio de aceptación (CA) comprobable.
   el doc afectado en el MISMO commit (skill foundation-docs).
 - Tras cada paso: `flutter analyze && flutter test` en verde antes de pushear
   a `origin/main` (Forgejo).
-- Release APK solo bajo petición, con recipe de TRD §8 y enlace gofile.
+- Release APK solo bajo petición, con recipe de TRD §9 y enlace gofile.
 - Firmado/keystore: mantener `key.properties` local del repo Android, nunca en
   git (secreto).

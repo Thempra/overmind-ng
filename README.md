@@ -51,7 +51,23 @@ It also includes two real-time analyzers:
   data in fragmented notifications. Covered by unit tests.
 - On **desktop Linux** (or without hardware) there is a **demo mode** (`SimulatedMindSource`)
   that generates plausible EEG values through a random walk, so you can test
-  everything (analysis and the 2-player game) without a headset.
+  everything (analysis and the 2-player game) without a headset. The demo keeps
+  two latent states (engagement / calm) and derives **both** eSense and the
+  band powers from them, so the band mode is testable without hardware.
+- **Two power sources**, switchable in *Settings → Signal source* and persisted:
+  - **eSense** (default) — the `attention`/`meditation` pair the NeuroSky ASIC
+    computes for you. Opaque, but it works with any firmware.
+  - **Raw band powers** — `ENG = β/(α+θ)` (Pope, NASA Langley 1995) and its
+    mirror `CAL = (α+θ)/β`, computed from the 8 bands of packet `0x83`,
+    log-transformed and normalised per session against a 20-sample baseline
+    (median + MAD, then frozen). The HUD shows `ENG/CAL` and the calibration
+    progress instead of `ATN/MDT`.
+  Both modes feed the same 0-100 contract, so every game works unchanged.
+  Details and formulas: [TRD §6](docs/foundation/trd.md).
+- **Multiple headsets over BLE**: the ThinkGear payload is parsed in a state
+  machine and every capture inside a single notification is applied
+  (`ThinkGearCaptureSink`). Android also gets `ConnectionPriority.high` after
+  service discovery. See [docs/notes/ble-multiheadset.md](docs/notes/ble-multiheadset.md).
 
 ## Permissions
 
@@ -82,9 +98,11 @@ flutter analyze
 lib/
   main.dart
   src/
-    eeg/      eeg_data.dart, thinkgear_parser.dart
-    ble/      mind_source.dart (abstraction + simulation), neurosky_ble.dart
-    state/    eeg_store.dart
+    eeg/      eeg_data.dart, thinkgear_parser.dart, thinkgear_capture_sink.dart,
+              band_power.dart, power_mode.dart, power_source.dart
+    ble/      mind_source.dart (abstraction), simulated_source, neurosky_ble,
+              spp_mind_source
+    state/    eeg_store.dart, settings_store, power_mode_controller
     screens/  home_screen, data_analyzer_screen, levels_mind_screen, game_screen
     game/     battle_game.dart (FLAME)
 assets/
@@ -96,3 +114,4 @@ assets/
 
 - [docs/foundation/](docs/foundation/README.md) — PRD, TRD, flow, design brief, backend schema, plan de implementación (single source of truth).
 - [docs/DISENO_JUEGOS.md](docs/DISENO_JUEGOS.md) — diseño de juego de la plataforma mental.
+- [docs/notes/ble-multiheadset.md](docs/notes/ble-multiheadset.md) — dos cascos por BLE: qué se arregló y qué depende del firmware.
