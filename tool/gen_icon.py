@@ -1,138 +1,279 @@
 #!/usr/bin/env python3
-"""Genera icono de app 'Overmind' en clave del juego (duelo EEG):
-onda cerebral + barra de poder jugador 1 (cian) vs jugador 2 (rojo) sobre fondo oscuro.
-Base 512x512 RGBA opaco, esquinas redondeadas suaves."""
-import math, os, struct, zlib
+"""Deterministic launcher icon generator for Overmind (issue #11).
 
-S = 512
+Draws a bold EEG trace (alpha spindles + a biphasic spike) on a dark navy
+radial field, in the duel palette: cyan -> white -> red along the trace.
 
-def bg_grad(nx, ny):
-    # fondo navy oscuro con leve degradado vertical
+Outputs (all reproducible, byte-identical for a given run; Python stdlib only,
+no generative AI, no third-party art):
+
+  docs/icon-1024.png                     1024x1024 opaque master (store listing)
+  tool/icon_512.png                      512x512 opaque
+  android/.../mipmap-mdpi/ic_launcher.png        48
+  android/.../mipmap-hdpi/ic_launcher.png        72
+  android/.../mipmap-xhdpi/ic_launcher.png       96
+  android/.../mipmap-xxhdpi/ic_launcher.png      144
+  android/.../mipmap-xxxhdpi/ic_launcher.png     192
+  android/.../mipmap-*/ic_launcher_foreground.png (108/162/216/324/432, transparent)
+  android/.../mipmap-*/ic_launcher_background.png (same sizes, opaque field)
+  android/.../mipmap-anydpi-v26/ic_launcher.xml   adaptive icon
+
+Usage:  python3 tool/gen_icon.py [--preview]
+"""
+from __future__ import annotations
+
+import math
+import os
+import struct
+import sys
+import zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
+
+CYAN = (53, 182, 255)     # 0xFF35B6FF
+WHITE = (235, 244, 255)
+RED = (255, 75, 75)       # 0xFFFF4B4B
+NAVY_TOP = (18, 25, 44)
+NAVY_BOTTOM = (6, 9, 16)
+
+# Stroke geometry in normalised units of the canvas side.
+STROKE_HALF = 0.025       # ~2.4 px half-width at 512 -> ~0.25 canvas units
+TRACE_SPAN = 0.47         # half horizontal span around the centre
+
+
+def clamp(v: float, lo: float, hi: float) -> float:
+    return lo if v < lo else hi if v > hi else v
+
+
+# Vertices of the trace (u in [-1, 1], y up, 0 = centre). A plotted EEG:
+# flat lead, two alpha cycles, one tall spike, flat tail. Few features on
+# purpose: at 48 px there are only ~40 px of horizontal space.
+TRACE_POINTS = (
+    (-1.00, 0.000),
+    (-0.92, 0.000),
+    (-0.78, 0.140),
+    (-0.50, -0.140),
+    (-0.22, 0.140),
+    (0.02, -0.140),
+    (0.18, 0.000),
+    (0.30, 0.330),
+    (0.52, -0.250),
+    (0.66, 0.000),
+    (0.78, 0.075),
+    (0.90, -0.075),
+    (1.00, 0.000),
+)
+
+
+def trace_y(u: float) -> float:
+    """EEG trace height at horizontal position u in [-1, 1]: linear
+    interpolation over TRACE_POINTS. Deterministic, no randomness."""
+    if u <= TRACE_POINTS[0][0] or u >= TRACE_POINTS[-1][0]:
+        return 0.0
+    for (u0, y0), (u1, y1) in zip(TRACE_POINTS, TRACE_POINTS[1:]):
+        if u0 <= u <= u1:
+            t = (u - u0) / (u1 - u0) if u1 > u0 else 0.0
+            return y0 + (y1 - y0) * t
+    return 0.0
+
+
+def trace_color(u: float):
+    """Cyan -> white -> red along the trace (the duel's two players)."""
+    if u <= 0:
+        return CYAN
+    if u >= 1:
+        return RED
+    mid = 0.5
+    if u < mid:
+        k = u / mid
+        return tuple(CYAN[i] * (1 - k) + WHITE[i] * k for i in range(3))
+    k = (u - mid) / (1 - mid)
+    return tuple(WHITE[i] * (1 - k) + RED[i] * k for i in range(3))
+
+
+def bg_color(nx: float, ny: float):
+    """Dark navy vertical gradient plus a soft centre glow."""
     t = ny
-    r = 8 + 6*t
-    g = 11 + 7*t
-    b = 18 + 12*t
-    return (r, g, b)
+    r = NAVY_TOP[0] * (1 - t) + NAVY_BOTTOM[0] * t
+    g = NAVY_TOP[1] * (1 - t) + NAVY_BOTTOM[1] * t
+    b = NAVY_TOP[2] * (1 - t) + NAVY_BOTTOM[2] * t
+    dx, dy = nx - 0.5, ny - 0.5
+    d = math.sqrt(dx * dx + dy * dy) / 0.62
+    if d < 1.0:
+        a = (1.0 - d) ** 2.0 * 0.55
+        r += (26 - r) * a
+        g += (48 - g) * a
+        b += (86 - b) * a
+    return r, g, b
 
-def radial_glow(nx, ny, cx, cy, rmax, col, falloff=1.0):
-    d2 = (nx-cx)**2 + (ny-cy)**2
-    if d2 > rmax*rmax: return None
-    d = math.sqrt(d2)/rmax
-    a = (1-d)**falloff
-    return (col[0], col[1], col[2], a)
 
-def within_roundrect(nx, ny, x0, y0, x1, y1, radius):
-    # nx,ny en 0..1
-    px = nx*S; py = ny*S
-    bx0, by0 = x0*S, y0*S
-    bx1, by1 = x1*S, y1*S
-    r = radius*S
-    qx = min(max(px, bx0+r), bx1-r)
-    qy = min(max(py, by0+r), by1-r)
-    return (px-qx)**2 + (py-qy)**2 <= r*r
+def render(size: int, *, background: bool = True, trace: bool = True, safe: float = 1.0):
+    """Render a size x size RGBA image as rows of bytes.
 
-def hbar(nx, ny):
-    # barra horizontal de poder: y0..y1, x0..x1 ; centros cian/rojo separados
-    y0, y1 = 0.43, 0.54
-    x0, x1 = 0.14, 0.86
-    if not (x0 <= nx <= x1 and y0 <= ny <= y1): return None
-    # esquinas redondeadas pequeñas
-    rr = min(0.012, (y1-y0)/2)
-    # dentro
-    e0x,e1x = x0+rr, x1-rr
-    if not within_roundrect(nx,ny,x0,y0,x1,y1,rr): return None
-    # color: mezcla según x: izquierda cian derecha roja, centro blanco
-    mid = (x0+x1)/2
-    w = (x1-x0)/2
-    tt = (nx-mid)/w  # -1..1
-    cian = (58,182,255)
-    rojo = (255,75,75)
-    blanco = (235,244,255)
-    if abs(tt)<0.06:
-        c = blanco
-        a = 1.0
-    elif tt<0:
-        k = (tt+0.06)/(1.06)  # 0..1
-        c = tuple(int(cian[i]*(1-k)+blanco[i]*k) for i in range(3))
-        a = 0.95-0.15*abs(tt)
-    else:
-        k = (0.06-tt)/(1.06)
-        c = tuple(int(rojo[i]*(1-k)+blanco[i]*k) for i in range(3))
-        a = 0.95-0.15*abs(tt)
-    return (c[0],c[1],c[2], a)
+    safe shrinks the trace around the centre (1.0 = full canvas, 0.62 = adaptive
+    foreground safe zone). 2x2 supersampling, analytic distance to the curve."""
+    ss = 2
+    n = size
+    inv = 1.0 / n
+    y_at = [0.0] * (n + 2)
+    for i in range(n + 2):
+        u = ((i - 0.5) * inv - 0.5) / (TRACE_SPAN * safe)
+        # safe shrinks BOTH axes: the adaptive foreground must stay inside
+        # the 66% safe zone, not just be horizontally narrower.
+        y_at[i] = trace_y(u) * safe
+    slope = [0.0] * (n + 2)
+    for i in range(1, n + 1):
+        # dy/dnx: since y_at is sampled per pixel column, the finite
+        # difference already is dy/dnx (no extra 1/TRACE_SPAN factor).
+        slope[i] = (y_at[i + 1] - y_at[i - 1]) * 0.5 * n
+    half = STROKE_HALF * safe
+    glow = half * 2.6
 
-def eeg_wave(nx, ny):
-    # ondas cerebrales: unas curvas encima de la barra
-    cy = 0.30
-    amp = 0.05
-    # dos picos sinusoidales
-    d = ny-cy
-    if abs(d) > amp*1.2: return None
-    # trazos horizontales con fase
-    val = math.sin(nx*math.pi*2.2)*amp*0.7 + math.sin(nx*math.pi*5.1)*amp*0.3
-    # grosor del trazo
-    if abs(d - val) < 0.008:
-        return (160,225,255, 0.9)
-    if abs(d - val - 0.022) < 0.010 and 0.25<nx<0.75:
-        return (255,120,120, 0.55)
-    return None
+    rows = []
+    for py in range(n):
+        row = bytearray()
+        for px in range(n):
+            ar = ag = ab = aa = 0.0
+            for sy in range(ss):
+                for sx in range(ss):
+                    nx = (px + (sx + 0.5) / ss) * inv
+                    ny = (py + (sy + 0.5) / ss) * inv
+                    r = g = b = 0.0
+                    a = 1.0 if background else 0.0
+                    if background:
+                        r, g, b = bg_color(nx, ny)
+                    if trace:
+                        fy = 0.5 - ny  # y up, 0 at centre
+                        i = min(n - 1, max(0, int(nx * n)))
+                        ty = y_at[i]
+                        m = slope[i]
+                        # Perpendicular distance: constant stroke thickness
+                        # even where the trace is steep.
+                        dd = abs(fy - ty) / math.sqrt(1.0 + m * m)
+                        pxw = 1.0 / n
+                        cov = clamp((half - dd) / pxw + 0.5, 0.0, 1.0)
+                        u = (nx - 0.5) / (TRACE_SPAN * safe)
+                        # Outside the trace span there is no trace at all: the
+                        # signal ends at the edges of the leads.
+                        if abs(u) > 1.0:
+                            cov = 0.0
+                        if cov > 0.0:
+                            cr, cg, cb = trace_color(u)
+                            shade = 0.86 + 0.20 * clamp((half - dd) / half, 0.0, 1.0)
+                            cr = min(255.0, cr * shade)
+                            cg = min(255.0, cg * shade)
+                            cb = min(255.0, cb * shade)
+                            if a < 1.0:
+                                r, g, b = cr, cg, cb
+                                a = cov
+                            else:
+                                r = r * (1 - cov) + cr * cov
+                                g = g * (1 - cov) + cg * cov
+                                b = b * (1 - cov) + cb * cov
+                        elif dd < glow and abs(u) <= 1.0:
+                            ha = (1.0 - (dd - half) / (glow - half)) ** 2.2 * 0.30
+                            cr, cg, cb = trace_color(u)
+                            if a < 1.0:
+                                r, g, b = cr * 0.9, cg * 0.9, cb * 0.9
+                                a = ha
+                            else:
+                                r = r * (1 - ha) + cr * ha
+                                g = g * (1 - ha) + cg * ha
+                                b = b * (1 - ha) + cb * ha
+                    ar += r
+                    ag += g
+                    ab += b
+                    aa += a
+            k = ss * ss
+            row += bytes(
+                (
+                    int(clamp(ar / k, 0, 255)),
+                    int(clamp(ag / k, 0, 255)),
+                    int(clamp(ab / k, 0, 255)),
+                    int(clamp(aa / k * 255.0, 0, 255)),
+                )
+            )
+        rows.append(bytes(row))
+    return rows
 
-def core_orb(nx, ny):
-    # nucleo central brillante (energia mental)
-    cx, cy = 0.5, 0.485
-    glow = radial_glow(nx, ny, cx, cy, 0.09, (120,220,255), 2.2)
-    return glow
 
-SS = 3
-out = [[(0,0,0,0) for _ in range(S)] for _ in range(S)]
-for y in range(S):
-    for x in range(S):
-        acc = [0.0,0.0,0.0,0.0]  # premultiplied over
-        # base opaca
-        base = bg_grad(y/S, x/S)  # nota: usar coords
-        cov = 0
-        for sy in range(SS):
-            for sx in range(SS):
-                nx=(x*SS+sx+0.5)/(S*SS); ny=(y*SS+sy+0.5)/(S*SS)
-                # capas: orb (glow aditivo) sobre base; barra; onda
-                pix = None
-                # orb
-                orb = core_orb(nx,ny)
-                hb = hbar(nx,ny)
-                wv = eeg_wave(nx,ny)
-                # combinar: empieza desde fondo base
-                r,g,b = bg_grad(nx,ny)
-                # aplicar orb aditivo
-                if orb:
-                    r = min(255,int(r*(1-orb[3]) + 150*orb[3]))
-                    g = min(255,int(g*(1-orb[3]*0.7) + 220*orb[3]*0.7))
-                    b = min(255,int(b*(1-orb[3]) + 255*orb[3]))
-                # aplicar barra encima
-                if hb:
-                    fr=hb[3]
-                    r=int(r*(1-fr)+hb[0]*fr); g=int(g*(1-fr)+hb[1]*fr); b=int(b*(1-fr)+hb[2]*fr)
-                if wv:
-                    fr=wv[3]
-                    r=int(r*(1-fr)+wv[0]*fr); g=int(g*(1-fr)+wv[1]*fr); b=int(b*(1-fr)+wv[2]*fr)
-                # borde exterior oscuro
-                if not (0.02<nx<0.98 and 0.02<ny<0.98):
-                    r=int(r*0.3); g=int(g*0.3); b=int(b*0.3)
-                acc[0]+=r; acc[1]+=g; acc[2]+=b; cov+=1
-        n=SS*SS
-        out[y][x]=(max(0,min(255,int(acc[0]/n))),max(0,min(255,int(acc[1]/n))),max(0,min(255,int(acc[2]/n))),255)
+def png_bytes(rows, size: int) -> bytes:
+    raw = b"".join(b"\x00" + r for r in rows)
 
-rows=b''
-for y in range(S):
-    rows+=b'\x00'
-    for x in range(S):
-        r,g,b,a=out[y][x]
-        rows+=bytes((r,g,b,a))
-def chunk(typ,data):
-    c=struct.pack('>I',len(data))+typ+data
-    c+=struct.pack('>I',zlib.crc32(typ+data)&0xffffffff)
-    return c
-png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',S,S,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(rows,9))+chunk(b'IEND',b'')
-_out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon_512.png")
-with open(_out_path, "wb") as _f:
-    _f.write(png)
-print("OK", _out_path, "512x512", len(png), "bytes")
+    def chunk(typ: bytes, data: bytes) -> bytes:
+        c = struct.pack(">I", len(data)) + typ + data
+        return c + struct.pack(">I", zlib.crc32(typ + data) & 0xFFFFFFFF)
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
+
+
+def write(path: str, rows, size: int) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    data = png_bytes(rows, size)
+    with open(path, "wb") as f:
+        f.write(data)
+    print(f"  {os.path.relpath(path, ROOT)}  {size}x{size}  {len(data)} B")
+
+
+def ascii_preview(rows, size: int, cols: int = 72) -> str:
+    """Downsample to ASCII so the shape can be checked without an image tool."""
+    step = max(1, size // cols)
+    out = []
+    for y in range(0, size, step * 2):
+        line = []
+        for x in range(0, size, step):
+            r, g, b, a = rows[y][x * 4 : x * 4 + 4]
+            lum = (0.3 * r + 0.5 * g + 0.2 * b) * (a / 255.0)
+            line.append(" .:-=+*#@"[min(8, int(lum / 30))])
+        out.append("".join(line))
+    return "\n".join(out)
+
+
+def main(argv):
+    if "--preview" in argv:
+        print(ascii_preview(render(256), 256))
+        return
+
+    print("Overmind icon (deterministic, stdlib only)")
+    write(os.path.join(ROOT, "docs", "icon-1024.png"), render(1024), 1024)
+    write(os.path.join(HERE, "icon_512.png"), render(512), 512)
+
+    legacy = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+    for dens, sz in legacy.items():
+        write(os.path.join(RES, f"mipmap-{dens}", "ic_launcher.png"), render(sz), sz)
+
+    adaptive = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
+    for dens, sz in adaptive.items():
+        write(
+            os.path.join(RES, f"mipmap-{dens}", "ic_launcher_foreground.png"),
+            render(sz, background=False, safe=0.58),
+            sz,
+        )
+        write(
+            os.path.join(RES, f"mipmap-{dens}", "ic_launcher_background.png"),
+            render(sz, trace=False),
+            sz,
+        )
+
+    anydpi = os.path.join(RES, "mipmap-anydpi-v26")
+    os.makedirs(anydpi, exist_ok=True)
+    with open(os.path.join(anydpi, "ic_launcher.xml"), "w", encoding="utf-8") as f:
+        f.write(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <background android:drawable="@mipmap/ic_launcher_background" />\n'
+            '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n'
+            "</adaptive-icon>\n"
+        )
+    print("  android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
