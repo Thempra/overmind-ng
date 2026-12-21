@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../eeg/band_power.dart';
 import '../eeg/eeg_data.dart';
 import '../eeg/power_mode.dart';
 import '../i18n/l10n.dart';
@@ -399,9 +400,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final att = p.attention.round();
     final med = p.meditation.round();
     if (p.mode == EegPowerMode.bands) {
-      return '${s.powerBands}  ·  ENG $att  CAL $med';
+      // Nunca un 50/50 silencioso: sin línea base se dice CAL, y con
+      // confianza baja se marca el valor con una "~".
+      if (p.calibrating) {
+        return '${s.powerBands}  ·  ${s.calibrating} '
+            '${p.baselineSamples}/${p.baselineTarget}';
+      }
+      final flag = (p.confidence != null && p.confidence! < 0.5) ? '~' : '';
+      return '${s.powerBands}  ·  ENG $flag$att  CAL $flag$med';
     }
     return 'ATN $att  MDT $med';
+  }
+
+  /// "Calibrando 4/20 · 2 épocas descartadas" mientras calibra y
+  /// "Línea base lista · Confianza 87 %" cuando ya se muestra puntuación.
+  String _baselineLabel(BandBaseline b, AppStrings s) {
+    if (!b.isReady) {
+      final disc = b.rejected > 0 ? ' · ${b.rejected} ${s.epochsDiscarded}' : '';
+      return '${s.calibrating} ${b.samples}/${b.target}$disc';
+    }
+    final c = b.confidence;
+    final pct = c == null ? '' : ' · ${s.powerConfidence} ${(c * 100).round()} %';
+    return '${s.baselineReady}$pct';
   }
 
   /// Dos chips excluyentes + estado de calibración cuando toca.
@@ -439,10 +459,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  power.baseline.isReady
-                      ? s.baselineReady
-                      : '${s.calibrating} '
-                          '${power.baseline.samples}/${power.baseline.target}',
+                  _baselineLabel(power.baseline, s),
                   style: const TextStyle(
                     color: OvermindColors.textDim,
                     fontSize: 13,

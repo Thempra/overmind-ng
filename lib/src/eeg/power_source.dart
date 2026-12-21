@@ -18,6 +18,9 @@ class EegPower {
     this.baselineSamples = 0,
     this.baselineTarget = BandBaseline.defaultTarget,
     this.unavailable = false,
+    this.confidence,
+    this.rejectedEpochs = 0,
+    this.offeredEpochs = 0,
   });
 
   final double attention;
@@ -33,6 +36,18 @@ class EegPower {
 
   /// No hay lectura válida (sin contacto o sin paquete `0x83`).
   final bool unavailable;
+
+  /// 0..1 confidence of the scores (from the bootstrap CI of the baseline),
+  /// null in eSense mode or while calibrating. Never a silent 50/50: when
+  /// [calibrating] the HUD shows CAL, and when [confidence] is low the value
+  /// is still shown but flagged.
+  final double? confidence;
+
+  /// Epochs rejected by [BandBaseline] screening in this calibration.
+  final int rejectedEpochs;
+
+  /// Epochs offered to the baseline so far (`accepted + rejected`).
+  final int offeredEpochs;
 
   static const zeros = EegPower(
     attention: 0,
@@ -109,7 +124,7 @@ class EegPowerResolver {
       );
     }
 
-    if (learn) baseline.add(bands);
+    if (learn) baseline.add(bands, poorSignal: eeg.signal);
 
     if (!baseline.isReady) {
       // Sin referencia no se inventan números: neutro y a la vista.
@@ -120,6 +135,8 @@ class EegPowerResolver {
         calibrating: true,
         baselineSamples: baseline.samples,
         baselineTarget: baseline.target,
+        rejectedEpochs: baseline.rejected,
+        offeredEpochs: baseline.offered,
       );
     }
 
@@ -129,6 +146,9 @@ class EegPowerResolver {
       mode: EegPowerMode.bands,
       baselineSamples: baseline.samples,
       baselineTarget: baseline.target,
+      confidence: baseline.confidence,
+      rejectedEpochs: baseline.rejected,
+      offeredEpochs: baseline.offered,
     );
   }
 }

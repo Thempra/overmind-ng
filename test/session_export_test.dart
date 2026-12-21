@@ -39,6 +39,9 @@ void main() {
             platform: 'android',
             baselineSamples: 20,
             meanPoorSignal: 12,
+            acceptedEpochs: 20,
+            rejectedEpochs: 3,
+            confidence: 0.87,
             rawSampleCount: 2,
           ),
           records: const [
@@ -179,6 +182,9 @@ void main() {
           timezoneOffsetMinutes: 60,
           meanPoorSignal: 8,
           baselineSamples: 20,
+          acceptedEpochs: 20,
+          rejectedEpochs: 3,
+          confidence: 0.87,
           rawSampleCount: 4,
         ),
         records: const [

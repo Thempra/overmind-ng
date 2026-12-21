@@ -83,6 +83,8 @@ const List<_Field> _fields = [
   ('calibratingHint', _calibratingHint),
   ('baselineReady', _baselineReady),
   ('powerFormula', _powerFormula),
+  ('powerConfidence', _powerConfidence),
+  ('epochsDiscarded', _epochsDiscarded),
   ('record', _record),
   ('recording', _recording),
   ('stopRecord', _stopRecord),
@@ -175,6 +177,8 @@ String _calibrating(AppStrings s) => s.calibrating;
 String _calibratingHint(AppStrings s) => s.calibratingHint;
 String _baselineReady(AppStrings s) => s.baselineReady;
 String _powerFormula(AppStrings s) => s.powerFormula;
+String _powerConfidence(AppStrings s) => s.powerConfidence;
+String _epochsDiscarded(AppStrings s) => s.epochsDiscarded;
 String _record(AppStrings s) => s.record;
 String _recording(AppStrings s) => s.recording;
 String _stopRecord(AppStrings s) => s.stopRecord;
@@ -230,6 +234,8 @@ const List<String> _newKeys = [
   'calibratingHint',
   'baselineReady',
   'powerFormula',
+  'powerConfidence',
+  'epochsDiscarded',
   'record',
   'recording',
   'stopRecord',
@@ -249,6 +255,7 @@ const Set<String> _sameInBoth = {
   'demoChip',
   'powerEsense',
   'powerFormula',
+  'powerConfidence',
   'spectralAsic',
 };
 

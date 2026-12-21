@@ -96,6 +96,9 @@ class SessionMetadata {
     this.timezoneOffsetMinutes = 0,
     this.meanPoorSignal = 0,
     this.baselineSamples = 0,
+    this.acceptedEpochs = 0,
+    this.rejectedEpochs = 0,
+    this.confidence,
     this.rawSampleCount = 0,
     this.rawRateHz,
     this.rawDropped = 0,
@@ -118,6 +121,16 @@ class SessionMetadata {
 
   /// Number of samples used to learn the band baseline (0 for eSense mode).
   final int baselineSamples;
+
+  /// Epochs accepted/rejected by the quality screen while the baseline was
+  /// learning (issue #5). `rejected / (accepted + rejected)` is the share of
+  /// unusable epochs in the calibration window.
+  final int acceptedEpochs;
+  final int rejectedEpochs;
+
+  /// Confidence 0..1 of the band scores at the end of the session, from the
+  /// bootstrap CI of the baseline median (null in eSense mode).
+  final double? confidence;
   final int rawSampleCount;
   final double? rawRateHz;
   final int rawDropped;
@@ -135,6 +148,9 @@ class SessionMetadata {
         'powerMode': powerMode,
         'meanPoorSignal': meanPoorSignal,
         'baselineSamples': baselineSamples,
+        'acceptedEpochs': acceptedEpochs,
+        'rejectedEpochs': rejectedEpochs,
+        'confidence': confidence,
         'rawSampleCount': rawSampleCount,
         'rawRateHz': rawRateHz,
         'rawDropped': rawDropped,
@@ -322,6 +338,9 @@ class SessionRecorder {
     this.powerMode = EegPowerMode.esense,
     this.headset = '',
     this.baselineSamples = 0,
+    this.acceptedEpochs = 0,
+    this.rejectedEpochs = 0,
+    this.confidence,
     this.rawCapacity = 0,
     EegEventLog? eventLog,
   })  : _wallClock = wallClock,
@@ -334,6 +353,12 @@ class SessionRecorder {
   final EegPowerMode powerMode;
   final String headset;
   final int baselineSamples;
+
+  /// Calibration quality report (issue #5): epochs accepted/rejected by the
+  /// screen and the confidence at stop time.
+  final int acceptedEpochs;
+  final int rejectedEpochs;
+  final double? confidence;
 
   /// How many raw samples to retain (0 = no raw capture in this session).
   final int rawCapacity;
@@ -486,6 +511,9 @@ class SessionRecorder {
       timezoneOffsetMinutes: start.timeZoneOffset.inMinutes,
       meanPoorSignal: n == 0 ? 0 : _poorSignalSum ~/ n,
       baselineSamples: baselineSamples,
+      acceptedEpochs: acceptedEpochs,
+      rejectedEpochs: rejectedEpochs,
+      confidence: confidence,
       rawSampleCount: _raw.length,
       rawRateHz: null,
       rawDropped: 0,

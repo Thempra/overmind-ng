@@ -59,6 +59,9 @@ class _SessionRecorderScreenState extends State<SessionRecorderScreen> {
       powerMode: power.mode,
       headset: eeg?.name ?? '',
       baselineSamples: power.baseline.samples,
+      acceptedEpochs: power.baseline.accepted,
+      rejectedEpochs: power.baseline.rejected,
+      confidence: power.baseline.confidence,
       rawCapacity: 4096 * 8,
       eventLog: log,
     );

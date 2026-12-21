@@ -82,6 +82,8 @@ class AppStrings {
     required this.calibratingHint,
     required this.baselineReady,
     required this.powerFormula,
+    required this.powerConfidence,
+    required this.epochsDiscarded,
     required this.record,
     required this.recording,
     required this.stopRecord,
@@ -196,6 +198,8 @@ class AppStrings {
   final String calibratingHint;
   final String baselineReady;
   final String powerFormula;
+  final String powerConfidence;
+  final String epochsDiscarded;
 
   /// Local session recording / export (researcher mode).
   final String record;
@@ -294,6 +298,8 @@ class AppStrings {
     calibratingHint: 'Mantente quieto y mira al frente',
     baselineReady: 'Línea base lista',
     powerFormula: 'ENG = β/(α+θ) · CAL = (α+θ)/β',
+    powerConfidence: 'Confianza',
+    epochsDiscarded: 'épocas descartadas',
     record: 'Grabar sesión',
     recording: 'Grabando',
     stopRecord: 'Detener',
@@ -387,6 +393,8 @@ class AppStrings {
     calibratingHint: 'Sit still and look straight ahead',
     baselineReady: 'Baseline ready',
     powerFormula: 'ENG = β/(α+θ) · CAL = (α+θ)/β',
+    powerConfidence: 'Confidence',
+    epochsDiscarded: 'epochs discarded',
     record: 'Record session',
     recording: 'Recording',
     stopRecord: 'Stop',

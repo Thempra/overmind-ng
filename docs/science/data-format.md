@@ -78,7 +78,8 @@ wrapped in `"` with embedded `"` doubled).
 
 Top-level keys: `formatVersion`, `appVersion`, `platform`, `headset`,
 `locale`, `timezoneOffsetMinutes`, `subjectPseudonym`, `startedAt`, `endedAt`,
-`powerMode`, `meanPoorSignal`, `baselineSamples`, `rawSampleCount`,
+`powerMode`, `meanPoorSignal`, `baselineSamples`, `acceptedEpochs`,
+`rejectedEpochs`, `confidence` (0..1, null in eSense), `rawSampleCount`,
 `rawRateHz`, `rawDropped`, `fields` (per-column dictionary, above),
 `counts`, `records`, `markers`.
 

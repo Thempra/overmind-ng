@@ -98,11 +98,16 @@ void main() {
     });
 
     test('la mediana aguanta un outlier de 10x (parpadeo)', () {
+      // Un pico en delta (parpadeo) ya no entra en la línea base: lo descarta
+      // el cribado de época, y aun así la mediana aguanta un pico en beta.
       final b = BandBaseline(target: 5);
       for (var i = 0; i < 4; i++) {
         b.add(bands());
       }
-      b.add(bands(delta: 100000)); // artefacto
+      b.add(bands(delta: 100000)); // artefacto: rechazado
+      expect(b.rejected, 1);
+      expect(b.isReady, isFalse);
+      expect(b.lastRejection, EpochRejection.artefact);
       // El ratio de engagement no depende de delta, así que se usa un pico en
       // beta: 4 muestras normales + 1 con beta x10.
       final b2 = BandBaseline(target: 5);
@@ -114,7 +119,6 @@ void main() {
       // Con mediana la muestra normal puntúa cerca del centro, no en el suelo.
       expect(score, isNotNull);
       expect(score!, greaterThan(30));
-      expect(b.isReady, isTrue);
     });
 
     test('congela la línea base al llegar a target', () {
@@ -214,3 +218,4 @@ void main() {
     });
   });
 }
+
