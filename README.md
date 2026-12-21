@@ -116,6 +116,7 @@ assets/
 - [docs/DISENO_JUEGOS.md](docs/DISENO_JUEGOS.md) — diseño de juego de la plataforma mental.
 - [docs/notes/ble-multiheadset.md](docs/notes/ble-multiheadset.md) — dos cascos por BLE: qué se arregló y qué depende del firmware.
 - [docs/notes/raw-wave.md](docs/notes/raw-wave.md) — RAW_WAVE (0x80, 512 Hz): formato, ring buffer y qué falta medir en hardware.
+- [docs/science/](docs/science/roadmap.md) — en inglés: roadmap científico, pipeline espectral, calidad de señal, formato de sesión y benchmarks (golden sessions sintéticas).
 
 ## License
 
