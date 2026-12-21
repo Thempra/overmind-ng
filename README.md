@@ -115,3 +115,19 @@ assets/
 - [docs/foundation/](docs/foundation/README.md) — PRD, TRD, flow, design brief, backend schema, plan de implementación (single source of truth).
 - [docs/DISENO_JUEGOS.md](docs/DISENO_JUEGOS.md) — diseño de juego de la plataforma mental.
 - [docs/notes/ble-multiheadset.md](docs/notes/ble-multiheadset.md) — dos cascos por BLE: qué se arregló y qué depende del firmware.
+- [docs/notes/raw-wave.md](docs/notes/raw-wave.md) — RAW_WAVE (0x80, 512 Hz): formato, ring buffer y qué falta medir en hardware.
+
+## License
+
+Split by component — see [LICENSES.md](LICENSES.md):
+
+- App code (`lib/`, `test/`, `tool/`, `android/`, `linux/`): **GPL-3.0-or-later** (`LICENSE`)
+- ThinkGear parser & BLE transports (`lib/src/eeg/thinkgear_parser.dart`,
+  `lib/src/ble/`): **MIT** (`LICENSE-MIT`)
+- Documentation (`docs/`, `README.md`): **CC BY-SA 4.0** (`LICENSE-DOCS`)
+- Art and audio (`assets/`, excluding the legacy third-party images listed in
+  [LICENSES.md](LICENSES.md)): **CC0 1.0** (`LICENSE-ART`)
+
+## Citing
+
+See [CITATION.cff](CITATION.cff).

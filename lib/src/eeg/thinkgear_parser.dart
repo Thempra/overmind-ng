@@ -17,6 +17,9 @@ class MindWaveCapture {
     this.rawHighGamma = 0,
     this.blinkStrength = 0,
     this.blinkDetected = false,
+    this.rawWave,
+    this.rawSamples = const <int>[],
+    this.hasFrameData = false,
   });
 
   final int poorSignal;
@@ -36,6 +39,24 @@ class MindWaveCapture {
 
   /// Código explícito EEG_BLINK_DETECTED (0xD7) en este paquete.
   final bool blinkDetected;
+
+  /// RAW_WAVE sample (`0x80`, signed 16-bit), or null if this packet did not
+  /// carry one. When a packet carries several `0x80` values this is the first
+  /// of them; the full list is in [rawSamples].
+  final int? rawWave;
+
+  /// All RAW_WAVE samples (`0x80`) found in this packet, in wire order.
+  ///
+  /// Real TGAM traffic sends one RAW sample per packet at ~512 Hz (≈1.95 ms),
+  /// separate from the ~1 Hz `0x83`/eSense packets. Kept as a list because a
+  /// firmware could batch more than one, and dropping samples silently is
+  /// exactly the bug this feature fixes.
+  final List<int> rawSamples;
+
+  /// `true` if the packet carried anything besides RAW samples (poor signal,
+  /// eSense, ASIC bands, blink). A RAW-only packet is pushed into the raw
+  /// buffer without rebuilding the UI.
+  final bool hasFrameData;
 }
 
 /// Parser de máquina de estados del protocolo **ThinkGear** (NeuroSky).
@@ -50,7 +71,7 @@ class MindWaveCapture {
 ///  0x02 POOR_SIGNAL (1B, sin byte de longitud)
 ///  0x04 ATTENTION   (1B, sin byte de longitud)
 ///  0x05 MEDITATION  (1B, sin byte de longitud)
-///  0x80 RAW_WAVE    [0x80][0x02][2B le]  — se ignora
+///  0x80 RAW_WAVE    [0x80][0x02][2B be] — entero con signo, 512 Hz
 ///  0x83 ASIC_EEG_POWER [0x83][0x18][24B, 8 bandas big-endian]
 ///  0xD5 EEG_BLINK_STRENGTH [0xD5][0x01][1B, 0-100]
 ///  0xD7 EEG_BLINK_DETECTED [0xD7][0x01][1B, 1 = parpadeo en este segundo]
@@ -114,6 +135,8 @@ class ThinkGearParser {
     var rawLowGamma = 0, rawHighGamma = 0;
     var blinkStrength = 0;
     var blinkDetected = false;
+    final rawSamples = <int>[];
+    var hasFrameData = false;
 
     // Formato REAL TGAM: los códigos de 1 byte (0x02 POOR_SIGNAL, 0x04
     // ATTENTION, 0x05 MEDITATION) van como [código][valor] SIN byte de
@@ -133,6 +156,7 @@ class ThinkGearParser {
           case 0x05:
             meditation = value;
         }
+        hasFrameData = true;
         i += 2;
         continue;
       }
@@ -141,7 +165,14 @@ class ThinkGearParser {
       final valueStart = i + 2;
       if (valueStart + len > 3 + pLength) break;
 
-      if (code == 0x83 && len >= 24) {
+      if (code == 0x80 && len >= 2) {
+        // RAW_WAVE: valor signed 16-bit **big-endian** (primer byte = bits
+        // altos), según la especificación ThinkGear. En el protocolo real es
+        // `[0x80][0x02][hi][lo]`.
+        final u = (_buf[valueStart] & 0xFF) << 8 | (_buf[valueStart + 1] & 0xFF);
+        rawSamples.add(u >= 0x8000 ? u - 0x10000 : u);
+      } else if (code == 0x83 && len >= 24) {
+        hasFrameData = true;
         // ASIC_EEG_POWER: 8 bandas x 3 bytes big-endian.
         rawDelta = _b3(valueStart);
         rawTheta = _b3(valueStart + 3);
@@ -154,11 +185,13 @@ class ThinkGearParser {
       } else if (code == 0xD5 && len >= 1) {
         // EEG_BLINK_STRENGTH: fuerza del parpadeo (0-100).
         blinkStrength = _buf[valueStart] & 0xFF;
+        hasFrameData = true;
       } else if (code == 0xD7 && len >= 1) {
         // EEG_BLINK_DETECTED: 1 = parpadeo en este segundo.
         blinkDetected = (_buf[valueStart] & 0xFF) > 0;
+        hasFrameData = true;
       }
-      // 0x80 RAW_WAVE y otros códigos se ignoran.
+      // Otros códigos se saltan usando su longitud.
 
       i = valueStart + len;
     }
@@ -177,6 +210,9 @@ class ThinkGearParser {
       rawHighGamma: rawHighGamma,
       blinkStrength: blinkStrength,
       blinkDetected: blinkDetected,
+      rawWave: rawSamples.isEmpty ? null : rawSamples.first,
+      rawSamples: List<int>.unmodifiable(rawSamples),
+      hasFrameData: hasFrameData,
     );
   }
 

@@ -26,9 +26,11 @@ Blueprint técnico. Decisiones canónicas; el resto de docs referencian aquí.
 - Protocolo: **ThinkGear Packet** `AA AA PLENGTH PAYLOAD CHECKSUM`, parseado por
   **máquina de estados** (`lib/src/eeg/thinkgear_parser.dart`) porque BLE
   entrega notificaciones fragmentadas. Nunca offsets fijos (error del original).
-- Pandos soportados: `byteAttention(0x02)`, `byteMeditation(0x03)`,
-  `rawWave(0x83..)`, `byteBlink(0xD5)`, `rawBlink(0xD6)`, `rawExtended(0xD7)`
-  (parpadeo), `ASIC_EEG_POWER` (8 bandas), `poorSignal(0x02)`.
+- Códigos de payload soportados (`lib/src/eeg/thinkgear_parser.dart`, formato
+  TGAM real): `0x02` POOR_SIGNAL, `0x04` ATTENTION, `0x05` MEDITATION,
+  `0x80` RAW_WAVE (16-bit con signo big-endian, 512 Hz), `0x83` ASIC_EEG_POWER
+  (8 bandas de 3 bytes), `0xD5` EEG_BLINK_STRENGTH, `0xD7` EEG_BLINK_DETECTED.
+  `0x04`/`0x05`/`0x02` van como `[código][valor]` sin byte de longitud.
 - Normalización de bandas: la fórmula heredada del original
   (`proc = (1/raw)*1e6 * 100/1800`) es **decreciente** y sólo se conserva por
   compatibilidad con el port; no sirve para ratios ni para pintar barras. Para
@@ -108,7 +110,8 @@ juegos. De dónde sale ese par es configurable y persistente
 (`settings.json` → `powerMode`: `esense` | `bands`).
 
 ```
-EegData ──┬── eSense (0x80)  ──────────────► attention/meditation tal cual
+EegData ──┬── eSense (0x04/0x05) ────────► attention/meditation tal cual
+          ├── RAW (0x80, 512 Hz) ──► RawWaveBuffer (sin notify)
           └── bandas (0x83) ─► BandPowers ─► ratio ─► baseline ─► sigmoide
 ```
 

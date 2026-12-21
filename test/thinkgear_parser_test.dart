@@ -131,9 +131,9 @@ void main() {
       expect(out[1].meditation, 100);
     });
 
-    test('ignora RAW_WAVE (0x80) y salta códigos desconocidos con longitud', () {
+    test('ignora RAW_WAVE (0x80) si no hay buffer raw y salta códigos con longitud', () {
       final payload = <int>[
-        0x80, 0x02, 0x12, 0x34, // raw wave (se ignora)
+        0x80, 0x02, 0x12, 0x34, // raw wave (sin buffer: no se aplica)
         0x04, 0x2A, // attention = 42
         0x05, 0x1E, // meditation = 30
       ];
@@ -142,6 +142,68 @@ void main() {
       expect(out, hasLength(1));
       expect(out.first.attention, 42);
       expect(out.first.meditation, 30);
+      // El parser ya no descarta el raw: lo expone en la captura.
+      expect(out.first.rawWave, 0x1234);
+      expect(out.first.rawSamples, [0x1234]);
+    });
+
+    group('RAW_WAVE (0x80)', () {
+      test('decodifica entero signed 16-bit big-endian (positivo y negativo)', () {
+        final payload = <int>[
+          0x80, 0x02, 0x01, 0x2C, // 300
+          0x80, 0x02, 0xFF, 0xFF, // -1
+          0x80, 0x02, 0xF8, 0x00, // -2048 (rango ASIC típico)
+          0x80, 0x02, 0x00, 0x00, // 0
+        ];
+        final out = ThinkGearParser().addBytes(buildPacket(payload));
+        expect(out, hasLength(1));
+        expect(out.first.rawSamples, [300, -1, -2048, 0]);
+        expect(out.first.rawWave, 300);
+        expect(out.first.hasFrameData, isFalse,
+            reason: 'un paquete solo de RAW no es captura de frame');
+      });
+
+      test('un paquete solo de RAW no pisa las bandas ni eSense del anterior', () {
+        final parser = ThinkGearParser();
+        final frame = buildPacket([
+          0x02, 0x00,
+          0x04, 0x50,
+          0x05, 0x32,
+          0x83, 0x18,
+          0x00, 0x00, 0x64, 0x00, 0x00, 0x50, 0x00, 0x00, 0x40,
+          0x00, 0x00, 0x30, 0x00, 0x00, 0x20, 0x00, 0x00, 0x10,
+          0x00, 0x00, 0x0A, 0x00, 0x00, 0x05,
+        ]);
+        final raw = buildPacket([0x80, 0x02, 0x00, 0x2A]);
+        expect(parser.addBytes(frame).single.hasFrameData, isTrue);
+        final out = parser.addBytes(raw);
+        expect(out, hasLength(1));
+        expect(out.first.poorSignal, 200,
+            reason: 'el paquete RAW no trae poorSignal: no debe inventarlo');
+        expect(out.first.attention, 0);
+        expect(out.first.rawDelta, 0);
+        expect(out.first.rawSamples, [42]);
+      });
+
+      test('512 paquetes RAW en una ráfaga: ninguno se pierde', () {
+        final builder = BytesBuilder();
+        for (var i = 0; i < 512; i++) {
+          final v = i < 256 ? i : i - 512; // 0..255, -256..-1
+          final u = v & 0xFFFF;
+          builder.add(buildPacket([0x80, 0x02, u >> 8, u & 0xFF]));
+        }
+        final out = ThinkGearParser().addBytes(builder.toBytes());
+        expect(out, hasLength(512));
+        expect([for (final c in out) c.rawWave], [
+          for (var i = 0; i < 512; i++) i < 256 ? i : i - 512,
+        ]);
+      });
+
+      test('raw de longitud menor que 2 no se decodifica', () {
+        final out = ThinkGearParser().addBytes(buildPacket([0x80, 0x01, 0x12]));
+        expect(out.single.rawSamples, isEmpty);
+        expect(out.single.rawWave, isNull);
+      });
     });
   });
 }

@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use Overmind NG in academic work, please cite it as below."
+title: "Overmind NG"
+abstract: >-
+  Local-first EEG game platform for the NeuroSky MindWave Mobile 2: a
+  two-player attention/meditation battle game plus a portable neuroscience
+  bench. Streams ThinkGear packets over BLE or SPP, decodes eSense (0x04/0x05),
+  ASIC band powers (0x83) and RAW_WAVE (0x80, 512 Hz); works entirely offline
+  with no accounts and no cloud.
+type: software
+license: GPL-3.0-or-later
+version: "1.3.0"
+repository-code: "https://code.thempra.net/apps/overmind-ng"
+url: "https://thempra.github.io/overmind-ng/"
+authors:
+  - name: "Thempra"
+    alias: "ɐɹdɯǝɥʇ"
+    url: "https://code.thempra.net/Thempra"
+keywords:
+  - eeg
+  - neurosky
+  - mindwave
+  - thinkgear
+  - bci
+  - flutter
+  - local-first
+  - reproducible-research
+references:
+  - type: software
+    title: "ThinkGear Communications Protocol (NeuroSky, 2011)"
+    authors:
+      - name: "NeuroSky"
+    url: "https://developer.neurosky.com/docs/doku.php?id=thinkgear_communications_protocol"
+    note: "Packet format and payload codes 0x02/0x04/0x05/0x80/0x83/0xD5/0xD7."
+  - type: software
+    title: "neox-ai: open BCI device catalogue and analysis tooling"
+    url: "https://neox-ai.com"
+    note: "Community project whose review produced the scientific roadmap."

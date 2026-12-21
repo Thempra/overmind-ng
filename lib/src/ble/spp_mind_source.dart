@@ -135,7 +135,8 @@ class SppMindSource extends MindSource {
       ..address = address
       ..name = name
       ..slot = slot
-      ..reset();
+      ..reset()
+      ..enableRawCapture();
     await _client.connect(address);
     _bytesSub = _client.bytes(address).listen(_onBytes, onError: (_) {});
     _closedSub = _client.closed(address).listen((_) {});

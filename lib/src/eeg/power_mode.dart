@@ -1,6 +1,6 @@
 /// De dónde sale la "potencia" que mueve el juego.
 ///
-/// - [esense]: los índices propietarios de NeuroSky (`0x80`), tal cual. Es el
+/// - [esense]: los índices propietarios de NeuroSky (`0x04`/`0x05`), tal cual. Es el
 ///   comportamiento histórico y el modo por defecto.
 /// - [bands]: cómputo propio sobre las 8 bandas del ASIC (`0x83`), con ratios
 ///   auditables (ver `BandPowers`). Nada de caja negra.

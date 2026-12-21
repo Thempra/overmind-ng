@@ -22,11 +22,23 @@ class ThinkGearCaptureSink {
   /// Devuelve cuántas capturas válidas se aplicaron (0 si el lote solo tenía
   /// fragmentos o checksums malos). Nunca descarta las capturas posteriores de
   /// un mismo `notify`: un `notify` BLE puede traer varios frames.
+  ///
+  /// RAW_WAVE (`0x80`) packets are ~512 per second: when [eeg] has a raw
+  /// buffer enabled they are pushed into it and **do not** call
+  /// `notifyListeners`, so the UI is not rebuilt 512 times a second.
   int feed(List<int> bytes) {
     if (bytes.isEmpty) return 0;
     final captures = _parser.addBytes(Uint8List.fromList(bytes));
     var applied = 0;
     for (final c in captures) {
+      if (c.rawSamples.isNotEmpty && eeg.rawWaveBuffer != null) {
+        eeg.addRawSamples(c.rawSamples);
+      }
+      if (!c.hasFrameData) {
+        // RAW-only packet: nothing for the frame model to update, so it is not
+        // counted as an applied capture (the stream must not fire at 512 Hz).
+        continue;
+      }
       eeg.applyCapture(
         signal: c.poorSignal,
         attention: c.attention,

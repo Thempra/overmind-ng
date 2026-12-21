@@ -253,7 +253,8 @@ class NeuroSkyBle extends MindSource {
       ..address = device.remoteId.str
       ..name = name
       ..slot = slot
-      ..reset();
+      ..reset()
+      ..enableRawCapture();
 
     // 1) Intento directo (rápido si el dispositivo está anunciando).
     var ok = await _connectAttempt(

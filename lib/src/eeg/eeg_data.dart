@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'raw_wave.dart';
 import 'signal_quality.dart';
 
 /// Datos EEG de un dispositivo MindWave (NeuroSky ThinkGear).
@@ -68,6 +69,32 @@ class EegData extends ChangeNotifier {
   /// Contador monótono de paquetes recibidos (incluye los de poorSignal=200:
   /// un paquete sin contacto sigue demostrando que el enlace está vivo).
   int packetSeq = 0;
+
+  /// Ring buffer of RAW_WAVE samples (`0x80`, 512 Hz), or null if this
+  /// transport does not deliver raw samples (the simulator does not).
+  ///
+  /// RAW packets arrive ~512 times a second, so they are pushed here **without**
+  /// calling `notifyListeners`: rebuilding the tree at that rate is pointless
+  /// and starves the game. Consumers (export, PSD, signal quality) read
+  /// [rawWaveBuffer.snapshot] when they need it.
+  RawWaveBuffer? rawWaveBuffer;
+
+  /// Enables RAW capture on this device (called by transports that can).
+  RawWaveBuffer enableRawCapture({Stopwatch? clock}) =>
+      rawWaveBuffer ??= RawWaveBuffer(clock: clock);
+
+  /// Pushes RAW samples and returns how many were added. Does **not** notify
+  /// listeners (see [rawWaveBuffer]).
+  int addRawSamples(Iterable<int> samples) {
+    final buf = rawWaveBuffer;
+    if (buf == null) return 0;
+    var n = 0;
+    for (final v in samples) {
+      buf.add(v);
+      n++;
+    }
+    return n;
+  }
 
   /// Calidad de señal explícita para el HUD (nunca "perfecta" sin datos).
   SignalQuality get signalQuality => signalQualityOf(signal, hasData: _hasData);
@@ -200,6 +227,7 @@ class EegData extends ChangeNotifier {
     _hasData = false;
     signal = kSignalNoContact;
     lastUpdate = null;
+    rawWaveBuffer?.clear();
     _clearReading();
     notifyListeners();
   }

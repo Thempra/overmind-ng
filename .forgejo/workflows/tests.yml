@@ -1,0 +1,49 @@
+name: tests
+# Unit tests + analyzer for the Dart code. No secrets: the checkout uses the
+# token Forgejo hands to every job (github.token), not the OIDC/OpenBao path
+# used by security.yml.
+on:
+  push:
+    branches: [main, master, develop, dev]
+    paths-ignore: ["docs/**", "*.md"]
+  pull_request:
+  workflow_dispatch: {}
+
+concurrency:
+  group: tests-${{ github.repository }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: docker
+    timeout-minutes: 25
+    container:
+      image: ghcr.io/cirruslabs/flutter:stable
+    defaults:
+      run:
+        working-directory: repo
+    env:
+      GH_TOK: ${{ github.token }}
+      REPO_PATH: ${{ github.repository }}
+      COMMIT_SHA: ${{ github.sha }}
+      REF_NAME: ${{ github.ref_name }}
+    steps:
+      - name: Checkout
+        working-directory: .
+        run: |
+          REPO_URL="https://x-access-token:${GH_TOK}@code.thempra.net/${REPO_PATH}.git"
+          git init -q repo && cd repo && git remote add origin "$REPO_URL"
+          git fetch -q --depth 5 origin "$COMMIT_SHA" || git fetch -q --depth 5 origin "$REF_NAME"
+          git -c advice.detachedHead=false checkout -q FETCH_HEAD
+      - name: Versions
+        run: |
+          flutter --version
+          dart --version
+      - name: Dependencies
+        run: flutter pub get
+      - name: Analyze
+        # The repo currently has warnings/infos but zero errors. Fail only on
+        # errors so the job is a regression gate, not a style gate.
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Test
+        run: flutter test --reporter expanded
