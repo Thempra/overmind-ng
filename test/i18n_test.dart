@@ -91,6 +91,15 @@ const List<_Field> _fields = [
   ('exportDone', _exportDone),
   ('exportEmpty', _exportEmpty),
   ('exportPrivacy', _exportPrivacy),
+  ('spectralFootnote', _spectralFootnote),
+  ('spectralBias', _spectralBias),
+  ('spectralWaiting', _spectralWaiting),
+  ('spectralPeak', _spectralPeak),
+  ('spectralWindow', _spectralWindow),
+  ('spectralBoth', _spectralBoth),
+  ('spectralOwn', _spectralOwn),
+  ('spectralAsic', _spectralAsic),
+  ('spectralCompare', _spectralCompare),
 ];
 
 String _playerMode(AppStrings s) => s.playerMode;
@@ -174,6 +183,15 @@ String _exportHint(AppStrings s) => s.exportHint;
 String _exportDone(AppStrings s) => s.exportDone;
 String _exportEmpty(AppStrings s) => s.exportEmpty;
 String _exportPrivacy(AppStrings s) => s.exportPrivacy;
+String _spectralFootnote(AppStrings s) => s.spectralFootnote;
+String _spectralBias(AppStrings s) => s.spectralBias;
+String _spectralWaiting(AppStrings s) => s.spectralWaiting;
+String _spectralPeak(AppStrings s) => s.spectralPeak;
+String _spectralWindow(AppStrings s) => s.spectralWindow;
+String _spectralBoth(AppStrings s) => s.spectralBoth;
+String _spectralOwn(AppStrings s) => s.spectralOwn;
+String _spectralAsic(AppStrings s) => s.spectralAsic;
+String _spectralCompare(AppStrings s) => s.spectralCompare;
 
 /// Claves nuevas de esta iteración (las que faltaban para cerrar el i18n).
 const List<String> _newKeys = [
@@ -220,6 +238,7 @@ const List<String> _newKeys = [
   'exportDone',
   'exportEmpty',
   'exportPrivacy',
+  'spectralCompare',
 ];
 
 /// Claves cuyo texto es legítimamente idéntico en ambos idiomas (marca
@@ -230,6 +249,7 @@ const Set<String> _sameInBoth = {
   'demoChip',
   'powerEsense',
   'powerFormula',
+  'spectralAsic',
 };
 
 void main() {

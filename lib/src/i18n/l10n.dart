@@ -90,6 +90,15 @@ class AppStrings {
     required this.exportDone,
     required this.exportEmpty,
     required this.exportPrivacy,
+    required this.spectralCompare,
+    required this.spectralAsic,
+    required this.spectralOwn,
+    required this.spectralBoth,
+    required this.spectralWindow,
+    required this.spectralPeak,
+    required this.spectralWaiting,
+    required this.spectralBias,
+    required this.spectralFootnote,
   });
 
   final String playerMode;
@@ -198,6 +207,17 @@ class AppStrings {
   final String exportEmpty;
   final String exportPrivacy;
 
+  /// Spectral pipeline comparison (ASIC vs own).
+  final String spectralCompare;
+  final String spectralAsic;
+  final String spectralOwn;
+  final String spectralBoth;
+  final String spectralWindow;
+  final String spectralPeak;
+  final String spectralWaiting;
+  final String spectralBias;
+  final String spectralFootnote;
+
   static const es = AppStrings._(
     playerMode: 'Jugador',
     researcherMode: 'Investigador',
@@ -282,6 +302,15 @@ class AppStrings {
     exportDone: 'Sesión guardada',
     exportEmpty: 'Nada que exportar',
     exportPrivacy: 'Los datos se guardan solo en este dispositivo. No se suben a ningún servidor.',
+    spectralCompare: 'Comparar espectro',
+    spectralAsic: 'ASIC',
+    spectralOwn: 'Propio',
+    spectralBoth: 'Ambos',
+    spectralWindow: 'Ventana',
+    spectralPeak: 'Pico',
+    spectralWaiting: 'Esperando RAW (512 Hz)…',
+    spectralBias: 'sesgo',
+    spectralFootnote: 'Reparto relativo por banda (%) sobre los últimos 4 s. r = Pearson entre ASIC y propio; sesgo y LoA de Bland–Altman en log10(propio/ASIC), 1.0 = factor 10.',
   );
 
   static const en = AppStrings._(
@@ -366,6 +395,15 @@ class AppStrings {
     exportDone: 'Session saved',
     exportEmpty: 'Nothing to export',
     exportPrivacy: 'Data stays on this device only. Nothing is uploaded to any server.',
+    spectralCompare: 'Compare spectrum',
+    spectralAsic: 'ASIC',
+    spectralOwn: 'Own',
+    spectralBoth: 'Both',
+    spectralWindow: 'Window',
+    spectralPeak: 'Peak',
+    spectralWaiting: 'Waiting for RAW (512 Hz)…',
+    spectralBias: 'bias',
+    spectralFootnote: 'Relative band share (%) over the last 4 s. r = Pearson ASIC vs own; bias and LoA of Bland–Altman on log10(own/ASIC), 1.0 = a factor of 10.',
   );
 }
 

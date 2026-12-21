@@ -8,6 +8,7 @@ import '../../widgets/action_card.dart';
 import '../data_analyzer_screen.dart';
 import '../levels_mind_screen.dart';
 import '../session_recorder_screen.dart';
+import '../spectral_compare_screen.dart';
 
 /// Modo investigador: analizar la señal EEG (atención/meditación y ondas).
 /// Selección de dispositivo automática (primero el conectado, si no demo).
@@ -54,6 +55,15 @@ class ResearcherModeView extends StatelessWidget {
           big: true,
           onTap: () =>
               _open(context, (slot) => LevelsMindScreen(slot: slot)),
+        ),
+        const SizedBox(height: 12),
+        ActionCard(
+          icon: Icons.blur_on,
+          title: s.spectralCompare,
+          subtitle: s.spectralBoth,
+          accent: OvermindColors.p2Red,
+          onTap: () =>
+              _open(context, (slot) => SpectralCompareScreen(slot: slot)),
         ),
         const SizedBox(height: 12),
         ActionCard(
