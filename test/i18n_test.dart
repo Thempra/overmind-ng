@@ -83,6 +83,14 @@ const List<_Field> _fields = [
   ('calibratingHint', _calibratingHint),
   ('baselineReady', _baselineReady),
   ('powerFormula', _powerFormula),
+  ('record', _record),
+  ('recording', _recording),
+  ('stopRecord', _stopRecord),
+  ('exportSession', _exportSession),
+  ('exportHint', _exportHint),
+  ('exportDone', _exportDone),
+  ('exportEmpty', _exportEmpty),
+  ('exportPrivacy', _exportPrivacy),
 ];
 
 String _playerMode(AppStrings s) => s.playerMode;
@@ -158,6 +166,14 @@ String _calibrating(AppStrings s) => s.calibrating;
 String _calibratingHint(AppStrings s) => s.calibratingHint;
 String _baselineReady(AppStrings s) => s.baselineReady;
 String _powerFormula(AppStrings s) => s.powerFormula;
+String _record(AppStrings s) => s.record;
+String _recording(AppStrings s) => s.recording;
+String _stopRecord(AppStrings s) => s.stopRecord;
+String _exportSession(AppStrings s) => s.exportSession;
+String _exportHint(AppStrings s) => s.exportHint;
+String _exportDone(AppStrings s) => s.exportDone;
+String _exportEmpty(AppStrings s) => s.exportEmpty;
+String _exportPrivacy(AppStrings s) => s.exportPrivacy;
 
 /// Claves nuevas de esta iteración (las que faltaban para cerrar el i18n).
 const List<String> _newKeys = [
@@ -196,6 +212,14 @@ const List<String> _newKeys = [
   'calibratingHint',
   'baselineReady',
   'powerFormula',
+  'record',
+  'recording',
+  'stopRecord',
+  'exportSession',
+  'exportHint',
+  'exportDone',
+  'exportEmpty',
+  'exportPrivacy',
 ];
 
 /// Claves cuyo texto es legítimamente idéntico en ambos idiomas (marca

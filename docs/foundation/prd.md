@@ -60,7 +60,7 @@ sostenida) con capa de progreso (récords, puntos mentales, rachas) y un
 ## 4. Fuera de alcance (v1)
 
 - Sin backend/nube, sin cuentas de usuario, sin ranking online (todo local; ver backend-schema §1).
-- Sin exportación de datos EEG a ficheros (CSV) — el modo investigador es visual.
+- Exportación local de sesión (CSV/JSON, issue #2) **sí** está incluida desde v1.3: sin nube, los ficheros se quedan en el dispositivo. Sigue fuera de alcance cualquier subida o cuenta.
 - Sin emparejamiento remoto entre dispositivos (el 1v1 es local, 1 tablet/PC + 2 cascos).
 - Sin microtransacciones ni loot boxes (público infantil).
 
@@ -80,6 +80,6 @@ sostenida) con capa de progreso (récords, puntos mentales, rachas) y un
 
 ## 7. Preguntas abiertas
 
-- Q1: ¿Exportar sesión EEG a CSV en modo investigador (petición potencial de usuario)?
+- Q1: ~~¿Exportar sesión EEG a CSV en modo investigador?~~ **Resuelto**: sí, local (ver `docs/science/data-format.md`).
 - Q2: ¿Racha basada en "puntos mentales" mínimos/día en vez de "≥1 partida"?
 - Q3: ¿Segundo congelador comprable con puntos mentales (sin dinero real)?

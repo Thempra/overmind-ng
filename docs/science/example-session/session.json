@@ -1,0 +1,88 @@
+{
+  "formatVersion": 1,
+  "appVersion": "1.3.0",
+  "platform": "android",
+  "headset": "MindWave Mobile 2",
+  "locale": "es",
+  "timezoneOffsetMinutes": 60,
+  "subjectPseudonym": "P-01",
+  "startedAt": "2026-12-21T10:00:00.000Z",
+  "endedAt": "2026-12-21T10:00:03.000Z",
+  "powerMode": "bands",
+  "meanPoorSignal": 8,
+  "baselineSamples": 20,
+  "rawSampleCount": 4,
+  "rawRateHz": null,
+  "rawDropped": 0,
+  "fields": {
+    "bands_csv": {
+      "t_ms": "ms since session start (monotonic clock)",
+      "poor_signal": "ThinkGear POOR_SIGNAL 0-200 (0 = good contact)",
+      "attention": "resolved 0-100 power pair (eSense 0x04 or bands)",
+      "meditation": "resolved 0-100 power pair (eSense 0x05 or bands)",
+      "delta": "ASIC 0x83 band power, arbitrary units",
+      "theta": "ASIC 0x83 band power, arbitrary units",
+      "alpha_low": "ASIC 0x83 band power, arbitrary units",
+      "alpha_high": "ASIC 0x83 band power, arbitrary units",
+      "beta_low": "ASIC 0x83 band power, arbitrary units",
+      "beta_high": "ASIC 0x83 band power, arbitrary units",
+      "gamma_low": "ASIC 0x83 band power, arbitrary units",
+      "gamma_high": "ASIC 0x83 band power, arbitrary units"
+    },
+    "raw_csv": {
+      "t_ms": "ms since session start (monotonic clock)",
+      "raw": "signed 16-bit RAW_WAVE (0x80) as sent by the ASIC, 512 Hz",
+      "seq": "0-based sample index within the exported raw window"
+    },
+    "events_csv": {
+      "t_ms": "ms since session start (monotonic clock)",
+      "utc_iso": "wall-clock UTC time = startedAt + t_ms",
+      "type": "event type (marker, blink, signal_lost, …)",
+      "label": "free-form label",
+      "source": "manual | game | device | quality"
+    }
+  },
+  "counts": {
+    "bands": 2,
+    "raw": 4,
+    "events": 1
+  },
+  "records": [
+    {
+      "t_ms": 1000,
+      "poor_signal": 0,
+      "attention": 62,
+      "meditation": 48,
+      "delta": 152000.0,
+      "theta": 98000.0,
+      "alpha_low": 121000.0,
+      "alpha_high": 64000.0,
+      "beta_low": 71000.0,
+      "beta_high": 39000.0,
+      "gamma_low": 18000.0,
+      "gamma_high": 9000.0
+    },
+    {
+      "t_ms": 2000,
+      "poor_signal": 12,
+      "attention": 65,
+      "meditation": 46,
+      "delta": 148000.0,
+      "theta": 101000.0,
+      "alpha_low": 125000.0,
+      "alpha_high": 66000.0,
+      "beta_low": 73000.0,
+      "beta_high": 40000.0,
+      "gamma_low": 18500.0,
+      "gamma_high": 9200.0
+    }
+  ],
+  "markers": [
+    {
+      "t_ms": 1500,
+      "type": "marker",
+      "label": "eyes closed",
+      "source": "manual"
+    }
+  ]
+}

@@ -82,6 +82,14 @@ class AppStrings {
     required this.calibratingHint,
     required this.baselineReady,
     required this.powerFormula,
+    required this.record,
+    required this.recording,
+    required this.stopRecord,
+    required this.exportSession,
+    required this.exportHint,
+    required this.exportDone,
+    required this.exportEmpty,
+    required this.exportPrivacy,
   });
 
   final String playerMode;
@@ -180,6 +188,16 @@ class AppStrings {
   final String baselineReady;
   final String powerFormula;
 
+  /// Local session recording / export (researcher mode).
+  final String record;
+  final String recording;
+  final String stopRecord;
+  final String exportSession;
+  final String exportHint;
+  final String exportDone;
+  final String exportEmpty;
+  final String exportPrivacy;
+
   static const es = AppStrings._(
     playerMode: 'Jugador',
     researcherMode: 'Investigador',
@@ -256,6 +274,14 @@ class AppStrings {
     calibratingHint: 'Mantente quieto y mira al frente',
     baselineReady: 'Línea base lista',
     powerFormula: 'ENG = β/(α+θ) · CAL = (α+θ)/β',
+    record: 'Grabar sesión',
+    recording: 'Grabando',
+    stopRecord: 'Detener',
+    exportSession: 'Exportar sesión',
+    exportHint: 'CSV + JSON en este dispositivo',
+    exportDone: 'Sesión guardada',
+    exportEmpty: 'Nada que exportar',
+    exportPrivacy: 'Los datos se guardan solo en este dispositivo. No se suben a ningún servidor.',
   );
 
   static const en = AppStrings._(
@@ -332,6 +358,14 @@ class AppStrings {
     calibratingHint: 'Sit still and look straight ahead',
     baselineReady: 'Baseline ready',
     powerFormula: 'ENG = β/(α+θ) · CAL = (α+θ)/β',
+    record: 'Record session',
+    recording: 'Recording',
+    stopRecord: 'Stop',
+    exportSession: 'Export session',
+    exportHint: 'CSV + JSON on this device',
+    exportDone: 'Session saved',
+    exportEmpty: 'Nothing to export',
+    exportPrivacy: 'Data stays on this device only. Nothing is uploaded to any server.',
   );
 }
 
