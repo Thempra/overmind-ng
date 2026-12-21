@@ -1,0 +1,53 @@
+{
+  "formatVersion": 1,
+  "name": "resting_realistic",
+  "description": "resting with drift, pink + white noise and 50 Hz mains (noise adds power, so tolerance is wider by design)",
+  "tolerancePct": 85.0,
+  "spec": {
+    "seconds": 10.0,
+    "sampleRate": 512.0,
+    "seed": 20261221,
+    "driftAmp": 20.0,
+    "driftPeriodSeconds": 30.0,
+    "pinkAmp": 6.0,
+    "whiteAmp": 4.0,
+    "lineHz": 50.0,
+    "lineAmp": 10.0,
+    "oscillators": [
+      {
+        "hz": 10.0,
+        "amp": 20.0,
+        "phase": 0.0
+      },
+      {
+        "hz": 6.0,
+        "amp": 6.0,
+        "phase": 0.0
+      },
+      {
+        "hz": 20.0,
+        "amp": 5.0,
+        "phase": 0.0
+      }
+    ],
+    "blinks": []
+  },
+  "expected": {
+    "analyticalBandPowers": {
+      "delta": 0.0,
+      "theta": 18.0,
+      "alpha": 200.0,
+      "smr": 0.0,
+      "beta": 12.5,
+      "gamma": 0.0
+    },
+    "analyticalShares": {
+      "delta": 0.0,
+      "theta": 0.07809110629067245,
+      "alpha": 0.8676789587852495,
+      "smr": 0.0,
+      "beta": 0.05422993492407809,
+      "gamma": 0.0
+    }
+  }
+}

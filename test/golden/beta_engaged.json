@@ -1,0 +1,53 @@
+{
+  "formatVersion": 1,
+  "name": "beta_engaged",
+  "description": "20 Hz beta dominant, clean",
+  "tolerancePct": 20.0,
+  "spec": {
+    "seconds": 8.0,
+    "sampleRate": 512.0,
+    "seed": 20261221,
+    "driftAmp": 0.0,
+    "driftPeriodSeconds": 30.0,
+    "pinkAmp": 0.0,
+    "whiteAmp": 0.0,
+    "lineHz": 50.0,
+    "lineAmp": 0.0,
+    "oscillators": [
+      {
+        "hz": 20.0,
+        "amp": 20.0,
+        "phase": 0.0
+      },
+      {
+        "hz": 10.0,
+        "amp": 6.0,
+        "phase": 0.0
+      },
+      {
+        "hz": 6.0,
+        "amp": 4.0,
+        "phase": 0.0
+      }
+    ],
+    "blinks": []
+  },
+  "expected": {
+    "analyticalBandPowers": {
+      "delta": 0.0,
+      "theta": 8.0,
+      "alpha": 18.0,
+      "smr": 0.0,
+      "beta": 200.0,
+      "gamma": 0.0
+    },
+    "analyticalShares": {
+      "delta": 0.0,
+      "theta": 0.035398230088495575,
+      "alpha": 0.07964601769911504,
+      "smr": 0.0,
+      "beta": 0.8849557522123894,
+      "gamma": 0.0
+    }
+  }
+}

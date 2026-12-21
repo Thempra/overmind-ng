@@ -1,0 +1,54 @@
+{
+  "formatVersion": 1,
+  "name": "blink_artefact",
+  "description": "alpha rest with a 300-unit blink at t=4 s; delta must spike",
+  "tolerancePct": 500.0,
+  "spec": {
+    "seconds": 8.0,
+    "sampleRate": 512.0,
+    "seed": 20261221,
+    "driftAmp": 0.0,
+    "driftPeriodSeconds": 30.0,
+    "pinkAmp": 0.0,
+    "whiteAmp": 0.0,
+    "lineHz": 50.0,
+    "lineAmp": 0.0,
+    "oscillators": [
+      {
+        "hz": 10.0,
+        "amp": 20.0,
+        "phase": 0.0
+      },
+      {
+        "hz": 6.0,
+        "amp": 6.0,
+        "phase": 0.0
+      }
+    ],
+    "blinks": [
+      {
+        "atSeconds": 4.0,
+        "amp": 300.0,
+        "widthSeconds": 0.12
+      }
+    ]
+  },
+  "expected": {
+    "analyticalBandPowers": {
+      "delta": 0.0,
+      "theta": 18.0,
+      "alpha": 200.0,
+      "smr": 0.0,
+      "beta": 0.0,
+      "gamma": 0.0
+    },
+    "analyticalShares": {
+      "delta": 0.0,
+      "theta": 0.08256880733944955,
+      "alpha": 0.9174311926605505,
+      "smr": 0.0,
+      "beta": 0.0,
+      "gamma": 0.0
+    }
+  }
+}

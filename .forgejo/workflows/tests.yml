@@ -47,3 +47,6 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Test
         run: flutter test --reporter expanded
+      - name: Bench (synthetic golden sessions + latency)
+        # Deterministic and pure Dart: same commit, same table.
+        run: dart run tool/bench.dart
