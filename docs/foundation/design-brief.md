@@ -51,7 +51,8 @@ atención `#00C800`, meditación `#0000C8`, ondas `#9900CC`.
   consigna 22 w800, barra 260 px accent, %); resultados = tarjeta `#10141C`
   radio 20 borde accent@0.7, marcador 56 w900.
 - **Backdrop Home**: `bg_neon.png` al 28% + gradiente vertical
-  `#E60A0E16 → bg`.
+  `#E60A0E16 → bg`. (Tras retirar el tema Neón, este PNG queda solo como
+  backdrop del Home; el fondo de batalla es `bg_evangelion.png`.)
 
 ## 4. Pantallas (aspecto exacto)
 
@@ -85,4 +86,5 @@ atención `#00C800`, meditación `#0000C8`, ondas `#9900CC`.
 ## 6. Referencias visuales del repo
 
 `docs/home_screen.png`, `home_researcher.png`, `game_screen.png`,
-`settings_themes.png`, `battle_art_preview.png`, `icon_preview.png`.
+`settings_themes.png`, `battle_art_preview.png` (tema Evangelion),
+`icon-1024.png` / `icon_preview.png`.

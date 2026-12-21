@@ -2,25 +2,24 @@
 """Arte generativo determinista del duelo de Overmind NG.
 
 Genera, sin ninguna dependencia externa (solo math/struct/zlib de la stdlib) y
-sin modelos generativos de ningun tipo, los 6 assets de batalla del juego:
+sin modelos generativos de ningun tipo, los assets de batalla del juego:
 
-    assets/images/fighter_vector.png   512x704  RGBA  luchador AZUL  (tema neon, izq.)
-    assets/images/fighter_orbe.png     512x704  RGBA  luchador ROJO  (tema neon, der.)
-    assets/images/fighter_prisma.png   512x704  RGBA  luchador AMBAR (tema cosmico, izq.)
-    assets/images/fighter_nebula.png   512x704  RGBA  luchador VIOLETA (tema cosmico, der.)
-    assets/images/bg_neon.png         1080x1920 RGBA  fondo tema neon
-    assets/images/bg_cosmico.png      1080x1920 RGBA  fondo tema cosmico
-    docs/battle_art_preview.png       1080x1920 RGB   composicion de portada (web)
+    assets/images/fighter_eva.png     512x704  RGBA  luchador EVA (izq., Evangelion)
+    assets/images/fighter_sachiel.png 512x704  RGBA  angel (der., Evangelion)
+    assets/images/bg_evangelion.png  1080x1920 RGBA  fondo Evangelion (ciudad al
+                                                      anochecer)
+    assets/images/bg_neon.png        1080x1920 RGBA  fondo del home (rejilla)
+    docs/battle_art_preview.png      1080x1920 RGBA  composicion de portada (web)
 
 Uso (desde la raiz del repo):
 
     python3 tool/gen_battle_art.py all            # regenera todo
-    python3 tool/gen_battle_art.py vector         # un asset suelto
-    python3 tool/gen_battle_art.py orbe prisma nebula
-    python3 tool/gen_battle_art.py bg-neon bg-cosmico preview
+    python3 tool/gen_battle_art.py eva            # un asset suelto
+    python3 tool/gen_battle_art.py sachiel
+    python3 tool/gen_battle_art.py bg-evangelion bg-neon preview
 
 Es determinista: no usa random ni reloj. Dos ejecuciones producen bytes
-identicos (mismo md5). La "aleatoriedad" (estrellas, ruido de nebulosa) sale
+identicos (mismo md5). La "aleatoriedad" (edificios, luces de ventana) sale
 de un LCG con semilla fija y de un hash entero, nunca de `random`.
 
 Metodo: geometria descrita en coordenadas normalizadas (0..1) y rasterizada
@@ -59,19 +58,20 @@ RED = (0xFF, 0x4B, 0x4B)
 RED_HOT = (0xFF, 0xE0, 0xD8)
 RED_DARK = (0x38, 0x08, 0x10)
 
-# Antes AMBER (dorado): el luchador dorado de cuerpo entero leia como C-3PO.
-# Ahora TEAL: mismo rol de "cristal facetado" pero sin referente reconocible.
-AMBER = (0x3D, 0xD6, 0xC4)
-AMBER_HOT = (0xDF, 0xFF, 0xFB)
-AMBER_DARK = (0x04, 0x2E, 0x2B)
+# Tema Evangelion: luchador morado con ribetes verdes y angel hueso con mascara
+# negra y nucleo rojo. Nombres propios (EVA / SACHIEL) pero dibujo generico:
+# placa angulosa y cuerpo redondeado, sin copiar ninguna silueta de terceros.
+EVA_PURPLE = (0x8B, 0x5C, 0xF0)
+EVA_PURPLE_HOT = (0xEF, 0xE3, 0xFF)
+EVA_PURPLE_DARK = (0x1B, 0x0B, 0x33)
+EVA_GREEN = (0x7A, 0xE8, 0x4A)
+EVA_GREEN_HOT = (0xE4, 0xFF, 0xD8)
 
-# Antes VIOLET (purpura): con antenas en la cabeza leia como EVA-01. Un purpura
-# con hombreras y picos es la silueta de la franquicia; se pasa a INDIGO acero.
-VIOLET = (0x6E, 0x8C, 0xD8)
-VIOLET_HOT = (0xE6, 0xEF, 0xFF)
-VIOLET_DARK = (0x0A, 0x14, 0x2E)
-MAGENTA = (0x7F, 0xC8, 0xFF)   # acento del luchador violeta: tira a rosa para
-                              # no confundirse con la nebulosa del fondo
+BONE = (0xEC, 0xE6, 0xD6)
+BONE_HOT = (0xFF, 0xFC, 0xF2)
+BONE_DARK = (0x3A, 0x30, 0x28)
+MASK = (0x0C, 0x0A, 0x10)
+ANGEL_RED = (0xE8, 0x3A, 0x4A)
 
 
 # ---------------------------------------------------------------------------
@@ -577,128 +577,69 @@ def _skeleton(W, H, pal, style):
     return L
 
 
-def fighter_vector():
-    """Tema NEON / izquierda: placas angulares azules, visor y nucleo."""
+def fighter_eva():
+    """Tema EVANGELION / izquierda: mecha morado de placas angulosas, ribete
+    verde y nucleo rojo en el pecho. Silueta propia (el nombre no dibuja la
+    franquicia)."""
     W, H = FW, FH
-    # Los medios suben respecto al CYAN_DARK puro: sobre la rejilla azul del
-    # fondo, un cuerpo azul oscuro se perdia. El contorno lo cierra el rim.
-    pal = {"main": CYAN, "mid": (0x16, 0x44, 0x6E), "dark": (0x08, 0x1A, 0x2C),
-           "hot": CYAN_HOT}
+    pal = {"main": EVA_PURPLE, "mid": (0x3A, 0x22, 0x66),
+           "dark": EVA_PURPLE_DARK, "hot": EVA_PURPLE_HOT}
     L = _skeleton(W, H, pal, "plates")
-    # nucleo de pecho (rombo encendido)
     cx = 0.5 * W
-    _poly_layer(L, kite(cx, 0.372 * H, 0.052 * W, 0.062 * H), CYAN_HOT, CYAN,
-                None, alpha=0.98)
-    # dos ribetes verticales en el torso
+    # nucleo rojo (rombo encendido) en el pecho
+    _poly_layer(L, kite(cx, 0.372 * H, 0.048 * W, 0.066 * H), ANGEL_RED,
+                (0x7A, 0x10, 0x1A), None, alpha=0.98)
+    # ribetes verdes verticales en el torso: el acento del tema
     for sgn in (-1, 1):
-        _poly_layer(L, [((0.5 + 0.055 * sgn) * W, 0.300 * H),
-                        ((0.5 + 0.070 * sgn) * W, 0.300 * H),
-                        ((0.5 + 0.052 * sgn) * W, 0.520 * H),
-                        ((0.5 + 0.038 * sgn) * W, 0.520 * H)],
-                    CYAN_HOT, None, None, alpha=0.55)
+        _poly_layer(L, [((0.5 + 0.050 * sgn) * W, 0.300 * H),
+                        ((0.5 + 0.066 * sgn) * W, 0.300 * H),
+                        ((0.5 + 0.050 * sgn) * W, 0.520 * H),
+                        ((0.5 + 0.036 * sgn) * W, 0.520 * H)],
+                    EVA_GREEN_HOT, EVA_GREEN, None, alpha=0.85)
+    # visor horizontal verde sobre la placa de la cabeza
+    _poly_layer(L, [(cx - 0.058 * W, 0.112 * H), (cx + 0.058 * W, 0.107 * H),
+                    (cx + 0.056 * W, 0.134 * H), (cx - 0.056 * W, 0.139 * H)],
+                EVA_GREEN, EVA_GREEN, None, alpha=0.92)
     buf = render_layers(W, H, L)
-    add_glow_png(buf, W, H, cx, 0.372 * H, 0.125 * W, CYAN_HOT, 0.80, 2.4)
-    add_glow_png(buf, W, H, cx, 0.116 * H, 0.095 * W, CYAN_HOT, 0.50, 2.2)
-    add_glow_png(buf, W, H, cx, 0.985 * H, 0.260 * W, CYAN, 0.34, 2.4)
-    add_silhouette_halo(buf, W, H, CYAN, width=7, strength=0.60)
+    add_glow_png(buf, W, H, cx, 0.372 * H, 0.120 * W, ANGEL_RED, 0.55, 2.4)
+    add_glow_png(buf, W, H, cx, 0.118 * H, 0.095 * W, EVA_GREEN_HOT, 0.40, 2.2)
+    add_glow_png(buf, W, H, cx, 0.985 * H, 0.260 * W, EVA_PURPLE, 0.34, 2.4)
+    add_silhouette_halo(buf, W, H, EVA_GREEN, width=7, strength=0.45)
     return buf, W, H
 
 
-def fighter_orbe():
-    """Tema NEON / derecha: entidad esferica roja, anillo orbital y base de energia."""
+def fighter_sachiel():
+    """Tema EVANGELION / derecha: angel hueso, mascara negra con dos ojos y
+    nucleo rojo; cuerpo organico con un anillo orbital rojo."""
     W, H = FW, FH
-    pal = {"main": RED, "mid": (0x4A, 0x10, 0x16), "dark": RED_DARK,
-           "hot": RED_HOT}
-    L = _skeleton(W, H, pal, "orb")
-    cx = 0.5 * W
-    cy = 0.390 * H
-    # anillo orbital: elipse muy achatada y girada, cruzando el torso
-    L.append(Layer(lambda px, py: sd_ellipse_ring(px, py, cx, cy + 0.020 * H,
-                                                  0.290 * W, 0.078 * H, -0.30,
-                                                  0.020 * W),
-                   (cx - 0.320 * W, cy - 0.130 * H, cx + 0.320 * W,
-                    cy + 0.170 * H),
-                   mix(RED, RED_HOT, 0.45), None, alpha=0.9))
-    # tres esquirlas en orbita (posiciones fijas, no aleatorias)
-    for (ang, dist, s) in ((-0.55, 1.55, 0.028), (1.05, 1.62, 0.022),
-                           (2.55, 1.45, 0.019)):
-        ox = cx + math.cos(ang) * 0.290 * W * dist
-        oy = cy + 0.020 * H + math.sin(ang) * 0.078 * H * dist * 1.9
-        _poly_layer(L, rot_pts(kite(ox, oy, s * W, s * W * 1.8), ox, oy, ang),
-                    RED_HOT, RED, None, alpha=0.9)
-    buf = render_layers(W, H, L)
-    add_glow_png(buf, W, H, cx, cy, 0.330 * W, RED, 0.42, 2.6)
-    add_glow_png(buf, W, H, cx - 0.055 * W, cy - 0.070 * H, 0.135 * W,
-                 RED_HOT, 0.65, 2.1)
-    add_glow_png(buf, W, H, cx, 0.780 * H, 0.190 * W, RED, 0.20, 2.6)
-    add_glow_png(buf, W, H, cx, 0.985 * H, 0.250 * W, RED, 0.30, 2.4)
-    add_silhouette_halo(buf, W, H, RED, width=7, strength=0.55)
-    return buf, W, H
-
-
-def fighter_prisma():
-    """Tema COSMICO / izquierda: luchador de cristal ambar facetado."""
-    W, H = FW, FH
-    pal = {"main": AMBER, "mid": (0x0B, 0x4F, 0x49), "dark": AMBER_DARK,
-           "hot": AMBER_HOT}
-    L = _skeleton(W, H, pal, "facet")
-    cx = 0.5 * W
-    # nucleo de cristal en el pecho (kite invertido)
-    _poly_layer(L, kite(cx, 0.375 * H, 0.062 * W, 0.082 * H, 0.010 * H),
-                AMBER_HOT, AMBER, None, alpha=0.95)
-    # esquirlas satelite (posiciones fijas)
-    for (fx, fy, s) in ((0.235, 0.470, 0.024), (0.765, 0.600, 0.020),
-                        (0.800, 0.395, 0.016), (0.205, 0.680, 0.015)):
-        _poly_layer(L, kite(fx * W, fy * H, s * W, s * W * 1.9, -s * W * 0.4),
-                    AMBER_HOT, AMBER, None, alpha=0.8)
-    buf = render_layers(W, H, L)
-    add_glow_png(buf, W, H, cx, 0.375 * H, 0.150 * W, AMBER_HOT, 0.55, 2.4)
-    add_glow_png(buf, W, H, cx, 0.105 * H, 0.100 * W, AMBER_HOT, 0.45, 2.2)
-    add_glow_png(buf, W, H, cx, 0.985 * H, 0.260 * W, AMBER, 0.34, 2.4)
-    add_silhouette_halo(buf, W, H, AMBER, width=7, strength=0.50)
-    return buf, W, H
-
-
-def fighter_nebula():
-    """Tema COSMICO / derecha: entidad organica violeta, cintas y bulbo."""
-    W, H = FW, FH
-    # Rampa de mas contraste que la de cristal: a 370 px el violeta sobre
-    # violeta se emborronaba, asi que el cuerpo bajo va casi negro.
-    # main estaba hardcodeado en (0xC4,0x60,0xFF) = purpura saturado, que es el
-    # color exacto de EVA-01 y anulaba el cambio de VIOLET. Ahora azul acero.
-    pal = {"main": (0x8F, 0xB6, 0xF2), "mid": (0x2A, 0x40, 0x6B),
-           "dark": (0x07, 0x0F, 0x20), "hot": VIOLET_HOT}
+    pal = {"main": BONE, "mid": (0x9A, 0x8E, 0x7C),
+           "dark": BONE_DARK, "hot": BONE_HOT}
     L = _skeleton(W, H, pal, "organic")
     cx = 0.5 * W
-    # ojo/cristal central (anillo + punto): lee como punto focal, no como cara
-    L.append(Layer(lambda px, py: sd_ellipse_ring(px, py, cx, 0.400 * H,
-                                                  0.062 * W, 0.062 * W, 0.0,
-                                                  0.012 * W),
-                   (cx - 0.075 * W, 0.400 * H - 0.075 * W,
-                    cx + 0.075 * W, 0.400 * H + 0.075 * W),
-                   VIOLET_HOT, None, alpha=0.92))
-    # cintas que caen desde la cadera (dos por lado, dan movimiento)
+    cy = 0.390 * H
+    # mascara: placa negra sobre la cara de la cabeza, con dos ojos rojos
+    _poly_layer(L, [(cx - 0.050 * W, 0.086 * H), (cx + 0.050 * W, 0.086 * H),
+                    (cx + 0.038 * W, 0.160 * H), (cx - 0.038 * W, 0.160 * H)],
+                MASK, MASK, None, alpha=0.92)
     for sgn in (-1, 1):
-        for j, (w0, w1) in enumerate(((0.035, 0.014), (0.026, 0.010))):
-            p0 = ((0.5 + (0.085 + j * 0.045) * sgn) * W, 0.545 * H)
-            p1 = ((0.5 + (0.150 + j * 0.060) * sgn) * W, 0.790 * H)
-            _limb(L, p0, p1, w0 * W, w1 * W, pal["mid"], VIOLET_DARK,
-                  VIOLET_HOT, 1.8, 0.5, alpha=0.75)
-    # Sin antenas: dos apendices que salian de la cabeza hacia arriba se leian
-    # como los cuernos de EVA-01. Se sustituyen por una cresta baja y centrada,
-    # que da altura sin dibujar el icono de ninguna franquicia.
-    # Cresta ancha y baja (no domo): un domo con visera vertical lee como el
-    # casco de EVA-01; esto es una visera horizontal de ancho completo.
-    crest = [(cx - 0.140 * W, 0.098 * H), (cx - 0.070 * W, 0.058 * H),
-             (cx + 0.070 * W, 0.058 * H), (cx + 0.140 * W, 0.098 * H)]
-    L.append(Layer(lambda px, py: sd_poly(px, py, crest),
-                   (cx - 0.120 * W, 0.040 * H, cx + 0.120 * W, 0.090 * H),
-                   pal["main"], None, None, alpha=0.9))
+        _poly_layer(L, _ellipse_pts(cx + 0.022 * W * sgn, 0.118 * H,
+                                    0.010 * W, 0.008 * H, 12),
+                    ANGEL_RED, ANGEL_RED, None, alpha=0.98)
+    # nucleo rojo en el pecho (el punto focal del angel)
+    _poly_layer(L, kite(cx, cy, 0.046 * W, 0.062 * H), ANGEL_RED,
+                (0x7A, 0x10, 0x1A), None, alpha=0.98)
+    # anillo orbital rojo achatado
+    L.append(Layer(lambda px, py: sd_ellipse_ring(px, py, cx, cy + 0.040 * H,
+                                                  0.250 * W, 0.060 * H, -0.22,
+                                                  0.016 * W),
+                   (cx - 0.280 * W, cy - 0.080 * H, cx + 0.280 * W,
+                    cy + 0.160 * H),
+                   mix(ANGEL_RED, BONE_HOT, 0.35), None, alpha=0.80))
     buf = render_layers(W, H, L)
-    add_glow_png(buf, W, H, cx, 0.400 * H, 0.300 * W, VIOLET, 0.45, 2.5)
-    add_glow_png(buf, W, H, cx, 0.400 * H, 0.090 * W, VIOLET_HOT, 0.60, 2.0)
-    add_glow_png(buf, W, H, cx, 0.985 * H, 0.250 * W, VIOLET, 0.30, 2.4)
-    add_silhouette_halo(buf, W, H, MAGENTA, width=7, strength=0.62)
+    add_glow_png(buf, W, H, cx, cy, 0.320 * W, BONE, 0.30, 2.6)
+    add_glow_png(buf, W, H, cx, cy, 0.120 * W, ANGEL_RED, 0.60, 2.1)
+    add_glow_png(buf, W, H, cx, 0.985 * H, 0.250 * W, ANGEL_RED, 0.28, 2.4)
+    add_silhouette_halo(buf, W, H, ANGEL_RED, width=7, strength=0.50)
     return buf, W, H
 
 
@@ -789,154 +730,125 @@ def bg_neon():
     return buf, W, H
 
 
-def value_noise(gw, gh, salt, cells=4, octaves=4):
-    """Ruido de valor multioctava (determinista) muestreado en gw x gh.
-
-    `cells` es el numero de celdas del primer octavo a lo ancho: 4 da manchas
-    grandes y suaves en vez de un damero. Cada octavo duplica la frecuencia y
-    divide la amplitud por 2 (ruido "fractal" clasico).
-    """
-    out = [0.0] * (gw * gh)
-    amp = 1.0
-    tot = 0.0
-    for oc in range(octaves):
-        cw = max(2, cells * (2 ** oc) + 1)
-        ch = max(2, int(cw * gh / gw) + 1)
-        grid = [ihash(i, j, salt + oc * 7919) for j in range(ch) for i in range(cw)]
-        for j in range(gh):
-            fy = j / gh * (ch - 1)
-            iy = int(fy)
-            ty = fy - iy
-            ty = ty * ty * (3 - 2 * ty)
-            r0 = iy * cw
-            r1 = min(ch - 1, iy + 1) * cw
-            for i in range(gw):
-                fx = i / gw * (cw - 1)
-                ix = int(fx)
-                tx = fx - ix
-                tx = tx * tx * (3 - 2 * tx)
-                i1 = min(cw - 1, ix + 1)
-                a = grid[r0 + ix] + (grid[r0 + i1] - grid[r0 + ix]) * tx
-                b = grid[r1 + ix] + (grid[r1 + i1] - grid[r1 + ix]) * tx
-                out[j * gw + i] += (a + (b - a) * ty) * amp
-        tot += amp
-        amp *= 0.5
-    return [v / tot for v in out]
-
-
-def bg_cosmico():
-    """Fondo tema COSMICO: nebulosa violeta/ambar, estrellas fijas y agujas."""
+def bg_evangelion():
+    """Fondo tema EVANGELION: ciudad al anochecer con torres en silueta y
+    luces de ventana (LCG con semilla fija), halo naranja en el horizonte y
+    cielo morado. Deliberadamente generico: no reproduce un encuadre concreto
+    de ninguna obra."""
     W, H = BW, BH
     buf = bytearray(W * H * 4)
-    # ---- nebulosa a 1/8 de resolucion y luego bilineal: manchas grandes ----
-    gw, gh = W // 8 + 2, H // 8 + 2
-    n1 = value_noise(gw, gh, 17, cells=3, octaves=4)
-    n2 = value_noise(gw, gh, 4711, cells=5, octaves=3)
-    cell = 8.0
-    # ---- fondo: degradado vertical + nebulosa ----
+    horizon = 0.560
+    hz_y = horizon * H
+    # paleta propia del tema: cielo morado noche -> horizonte malva/ambar
+    sky_top = (0x09, 0x06, 0x14)
+    sky_mid = (0x33, 0x1E, 0x4A)
+    sky_low = (0xB8, 0x5C, 0x3A)
     for y in range(H):
         v = y / H
-        base = mix((0x07, 0x05, 0x11), (0x17, 0x0D, 0x28), smoothstep(0.0, 0.80, v))
-        base = mix(base, (0x09, 0x06, 0x14), smoothstep(0.70, 1.0, v))
-        fy = y / cell
-        iy = int(fy)
-        ty = fy - iy
-        ty = ty * ty * (3 - 2 * ty)
-        r0 = iy * gw
-        r1 = min(gh - 1, iy + 1) * gw
+        if v <= horizon:
+            t = v / horizon
+            if t < 0.66:
+                base = mix(sky_top, sky_mid, smoothstep(0.0, 0.66, t))
+            else:
+                base = mix(sky_mid, sky_low,
+                           smoothstep(0.66, 1.0, t) ** 1.6)
+        else:
+            g = (v - horizon) / (1.0 - horizon)
+            base = mix((0x1A, 0x12, 0x22), (0x05, 0x04, 0x08), g)
         for x in range(W):
             u = x / W
-            fx = x / cell
-            ix = int(fx)
-            tx = fx - ix
-            tx = tx * tx * (3 - 2 * tx)
-            ix1 = ix + 1
-            if ix1 >= gw:
-                ix1 = gw - 1
-            a1 = n1[r0 + ix] + (n1[r0 + ix1] - n1[r0 + ix]) * tx
-            b1 = n1[r1 + ix] + (n1[r1 + ix1] - n1[r1 + ix]) * tx
-            m1 = a1 + (b1 - a1) * ty
-            a2 = n2[r0 + ix] + (n2[r0 + ix1] - n2[r0 + ix]) * tx
-            b2 = n2[r1 + ix] + (n2[r1 + ix1] - n2[r1 + ix]) * tx
-            m2 = a2 + (b2 - a2) * ty
-            # banda de nebulosa: concentrada en el tercio medio, caida suave
-            band = smoothstep(0.02, 0.40, v) * (1.0 - smoothstep(0.52, 0.92, v))
-            # umbral alto + smoothstep = gas suave, sin damero
-            dens1 = smoothstep(0.46, 0.78, m1) * band
-            dens2 = smoothstep(0.52, 0.80, m2) * band
             r, gg, b = base
-            r += VIOLET[0] * dens1 * 0.14 + AMBER[0] * dens2 * 0.055
-            gg += VIOLET[1] * dens1 * 0.075 + AMBER[1] * dens2 * 0.042
-            b += VIOLET[2] * dens1 * 0.175 + AMBER[2] * dens2 * 0.020
-            # halo de horizonte bajo (linea de amanecer)
-            hg = math.exp(-((v - 0.760) ** 2) * 240.0)
-            r += AMBER[0] * hg * 0.13
-            gg += AMBER[1] * hg * 0.10
-            b += AMBER[2] * hg * 0.075
+            # halo de horizonte (naranja) solo en el cielo bajo
+            hg = math.exp(-abs(v - horizon) * 30.0)
+            r += 0xF0 * hg * 0.20
+            gg += 0x88 * hg * 0.12
+            b += 0x50 * hg * 0.05
+            # nubes planas y deterministas en el tercio superior
+            if v < horizon * 0.7:
+                n = ig_noise(u * 6.0, v * 9.0, 31)
+                band = smoothstep(0.16, 0.02, v) * 0.0 + smoothstep(0.08, 0.30, v) * (1.0 - smoothstep(0.24, 0.40, v))
+                cl = smoothstep(0.56, 0.80, n) * band
+                r += 0x6A * cl * 0.16
+                gg += 0x4A * cl * 0.14
+                b += 0x9A * cl * 0.20
             # vineta
             vx = (u - 0.5) * 2.0
-            vig = 1.0 - 0.30 * vx * vx - 0.18 * smoothstep(0.70, 1.0, v)
+            vig = 1.0 - 0.34 * vx * vx - 0.20 * smoothstep(0.70, 1.0, v)
             o = (y * W + x) * 4
-            rr = r * vig
-            g2 = gg * vig
-            bb = b * vig
-            # dither ordenado 2x2: rompe el banding del degradado sin ruido visible
-            dth = (0.35 if ((x & 1) ^ (y & 1)) else -0.35)
-            buf[o] = _c8(rr + dth)
-            buf[o + 1] = _c8(g2 + dth)
-            buf[o + 2] = _c8(bb + dth)
+            buf[o] = _c8(r * vig)
+            buf[o + 1] = _c8(gg * vig)
+            buf[o + 2] = _c8(b * vig)
             buf[o + 3] = 255
 
-    # ---- campo de estrellas: LCG con semilla fija ----
-    rnd = lcg(20261023)
-    for i in range(320):
-        sx = int(rnd() * W)
-        sy = int(rnd() * H)
-        mag = rnd() ** 2.4            # muchas tenues, pocas brillantes
-        tint = rnd()
-        col = mix((0xDF, 0xE8, 0xFF), AMBER, 0.55) if tint > 0.72 else (0xCF, 0xD8, 0xFF)
-        rad = 0.8 + mag * 4.4
-        add_glow_png(buf, W, H, sx, sy, rad + 1.5, col, 0.10 + mag * 0.80, 1.6)
-
-    # ---- agujas de cristal en el tercio inferior (silueta + ribete, con AA) ----
-    rnd2 = lcg(777)
-    spikes = []
-    for i in range(8):
-        cx = (i + 0.5) / 8.0 * W + (rnd2() - 0.5) * 70
-        h = (0.09 + rnd2() * 0.19) * H
-        hw = 30 + rnd2() * 62
-        lean = (rnd2() - 0.5) * 0.35 * hw
-        spikes.append((cx, h, hw, lean))
-    # de mas alta a mas baja: las bajas quedan delante, dando profundidad
-    spikes.sort(key=lambda s: -s[1])
-    for (cx, h, hw, lean) in spikes:
-        top = H - h
-        pts = [(cx + lean, top), (cx + hw, H + 2), (cx - hw, H + 2)]
-        x0 = max(0, int(min(p[0] for p in pts)) - 2)
-        x1 = min(W, int(max(p[0] for p in pts)) + 3)
-        y0 = max(0, int(top) - 2)
-        for y in range(y0, H):
-            for x in range(x0, x1):
-                # cobertura AA por 2x2 muestras del triangulo
-                cov = 0.0
-                for sy in (0.25, 0.75):
-                    for sx in (0.25, 0.75):
-                        d = sd_poly(x + sx, y + sy, pts)
-                        cov += clamp01(0.5 - d)
-                cov *= 0.25
-                if cov <= 0.0:
-                    continue
-                # cuerpo casi negro con violeta profundo; ribete en el borde
-                body = (0x07, 0x05, 0x0E)
-                edge = _rim_edge(x + 0.5, y + 0.5, pts, 3.2)
-                col = mix(body, mix(VIOLET_DARK, VIOLET, 0.55), edge * 0.85)
-                o = (y * W + x) * 4
-                for ch, cv in enumerate(col):
-                    buf[o + ch] = _c8(buf[o + ch] * (1.0 - cov) + cv * cov)
-    # brillo de la cresta de cada aguja
-    for (cx, h, hw, lean) in spikes:
-        add_glow_png(buf, W, H, cx + lean, H - h + 4, 26, AMBER, 0.22, 2.0)
+    # ---- torres de la ciudad: dos filas, la de atras mas clara y baja ----
+    rnd = lcg(90210)
+    for (row, ybase, hmin, hmax, col, rim, n_towers) in (
+            (0, horizon + 0.035, 0.020, 0.070, (0x24, 0x1A, 0x30),
+             (0x6A, 0x46, 0x78), 46),
+            (1, horizon + 0.085, 0.055, 0.150, (0x09, 0x07, 0x0D),
+             (0x3A, 0x26, 0x46), 34)):
+        xcur = -0.02
+        for i in range(n_towers):
+            w = 0.014 + rnd() * 0.030
+            h = hmin + rnd() ** 1.7 * (hmax - hmin)
+            x0 = xcur
+            x1 = xcur + w
+            if x1 > 1.02:
+                break
+            top = ybase - h
+            px0 = int(x0 * W)
+            px1 = int(x1 * W)
+            ptop = max(0, int(top * H))
+            pbot = min(H, int((ybase + 0.01) * H))
+            for y in range(ptop, pbot):
+                for x in range(px0, min(W, px1)):
+                    o = (y * W + x) * 4
+                    edge = 1.0 if (x - px0 < 2 or px1 - 1 - x < 2 or y - ptop < 2) else 0.0
+                    c = mix(col, rim, edge * 0.55)
+                    buf[o] = _c8(c[0])
+                    buf[o + 1] = _c8(c[1])
+                    buf[o + 2] = _c8(c[2])
+            # ventanas encendidas: rejilla determinista, algunas apagadas
+            wx = px0 + 3
+            while wx < px1 - 3:
+                wy = ptop + 5
+                while wy < pbot - 5:
+                    k = ihash(wx // 4, wy // 5, 17 + row)
+                    if k > 0.55:
+                        warm = ihash(wx, wy, 5 + row) > 0.45
+                        wc = (0xF2, 0xC8, 0x74) if warm else (0x8E, 0xD8, 0xF0)
+                        for yy in range(wy, min(pbot - 1, wy + 3)):
+                            for xx in range(wx, min(px1 - 1, wx + 2)):
+                                o = (yy * W + xx) * 4
+                                kk = 0.55 + 0.35 * k
+                                buf[o] = _c8(buf[o] * (1 - kk) + wc[0] * kk)
+                                buf[o + 1] = _c8(buf[o + 1] * (1 - kk) + wc[1] * kk)
+                                buf[o + 2] = _c8(buf[o + 2] * (1 - kk) + wc[2] * kk)
+                    wy += 6
+                wx += 4
+            xcur += w + rnd() * 0.006
+    add_glow_png(buf, W, H, 0.5 * W, horizon * H, 0.55 * W,
+                 (0xF0, 0x90, 0x50), 0.22, 2.4)
     return buf, W, H
+
+
+def ig_noise(gx, gy, salt):
+    """Ruido de valor 2D con interpolacion suave, sobre una rejilla infinita.
+
+    No necesita tabla: `ihash` da el valor de cada celda a partir de sus
+    indices enteros, asi que sirve para muestrear nubes sin resolver de mas.
+    """
+    ix = int(math.floor(gx))
+    iy = int(math.floor(gy))
+    fx = gx - ix
+    fy = gy - iy
+    tx = fx * fx * (3.0 - 2.0 * fx)
+    ty = fy * fy * (3.0 - 2.0 * fy)
+    a = ihash(ix, iy, salt)
+    b = ihash(ix + 1, iy, salt)
+    c = ihash(ix, iy + 1, salt)
+    d = ihash(ix + 1, iy + 1, salt)
+    return (a + (b - a) * tx) + ((c + (d - c) * tx) - (a + (b - a) * tx)) * ty
 
 
 def _c8(v):
@@ -955,14 +867,15 @@ def _rim_edge(px, py, pts, w):
 #  Composicion de portada (docs/)
 # ---------------------------------------------------------------------------
 def preview():
-    """Compone fondo + los dos luchadores del tema neon a 1080x1920.
+    """Compone el fondo Evangelion + los dos luchadores a 1080x1920.
 
     No es una captura del APK: es arte generado por este mismo script, para que
     la landing tenga una imagen propia hasta que se recapture la app real.
     """
     W, H = BW, BH
-    buf = bytearray(bg_neon()[0])
-    sprites = (("fighter_vector.png", 0.045, CYAN), ("fighter_orbe.png", 0.545, RED))
+    buf = bytearray(bg_evangelion()[0])
+    sprites = (("fighter_eva.png", 0.045, EVA_PURPLE),
+               ("fighter_sachiel.png", 0.545, BONE))
     for (name, xfrac, col) in sprites:
         sw, sh, data = read_png(os.path.join(IMG_DIR, name))
         # escala: alto 46% del lienzo, anclado abajo
@@ -993,7 +906,7 @@ def preview():
                 buf[o + 1] = int(data[so + 1] * k + buf[o + 1] * (1 - k))
                 buf[o + 2] = int(data[so + 2] * k + buf[o + 2] * (1 - k))
     # barras de vida esquematicas (sin texto: el script no lleva tipografia)
-    for (x0, x1, col) in ((0.06, 0.44, CYAN), (0.56, 0.94, RED)):
+    for (x0, x1, col) in ((0.06, 0.44, CYAN), (0.56, 0.94, RED)):  # azul vs rojo, paleta de 0b33c3b
         for y in range(int(H * 0.035), int(H * 0.055)):
             for x in range(int(W * x0), int(W * x1)):
                 o = (y * W + x) * 4
@@ -1088,12 +1001,10 @@ def read_png(path):
 #  Registro de tareas
 # ---------------------------------------------------------------------------
 TASKS = {
-    "vector": ("fighter_vector.png", fighter_vector, True),
-    "orbe": ("fighter_orbe.png", fighter_orbe, True),
-    "prisma": ("fighter_prisma.png", fighter_prisma, True),
-    "nebula": ("fighter_nebula.png", fighter_nebula, True),
+    "eva": ("fighter_eva.png", fighter_eva, True),
+    "sachiel": ("fighter_sachiel.png", fighter_sachiel, True),
+    "bg-evangelion": ("bg_evangelion.png", bg_evangelion, True),
     "bg-neon": ("bg_neon.png", bg_neon, True),
-    "bg-cosmico": ("bg_cosmico.png", bg_cosmico, True),
     # alpha=True obligatorio: preview() devuelve buffer RGBA (4 B/px). Con
     # alpha=False se escribe cabecera RGB de 3 B/px sobre filas de 4 B/px y el
     # PNG sale corrupto ("unrecognized data stream contents").

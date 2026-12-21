@@ -45,34 +45,19 @@ class BattleTheme {
 
   String name(String lang) => lang == 'en' ? nameEn : nameEs;
 
-  static const neon = BattleTheme(
-    id: 'neon',
-    nameEs: 'Neón',
-    nameEn: 'Neon',
-    background: 'bg_neon.png',
-    leftImage: 'fighter_vector.png',
-    rightImage: 'fighter_orbe.png',
+  static const evangelion = BattleTheme(
+    id: 'evangelion',
+    nameEs: 'Evangelion',
+    nameEn: 'Evangelion',
+    background: 'bg_evangelion.png',
+    leftImage: 'fighter_eva.png',
+    rightImage: 'fighter_sachiel.png',
     leftBall: 'fireball_blue.png',
     rightBall: 'fireball.png',
     leftColor: Color(0xFF35B6FF),
     rightColor: Color(0xFFFF4B4B),
-    leftName: 'VECTOR',
-    rightName: 'ORBE',
-  );
-
-  static const cosmico = BattleTheme(
-    id: 'cosmico',
-    nameEs: 'Cósmico',
-    nameEn: 'Cosmic',
-    background: 'bg_cosmico.png',
-    leftImage: 'fighter_prisma.png',
-    rightImage: 'fighter_nebula.png',
-    leftBall: 'fireball_blue.png',
-    rightBall: 'fireball_purple.png',
-    leftColor: Color(0xFFFFC24B),
-    rightColor: Color(0xFFB07BFF),
-    leftName: 'PRISMA',
-    rightName: 'NEBULA',
+    leftName: 'EVA-01',
+    rightName: 'SACHIEL',
   );
 
   static const elsaVsRumi = BattleTheme(
@@ -90,8 +75,8 @@ class BattleTheme {
     rightName: 'RUMI',
   );
 
-  static const all = [neon, cosmico, elsaVsRumi];
+  static const all = [evangelion, elsaVsRumi];
 
   static BattleTheme byId(String id) =>
-      all.firstWhere((t) => t.id == id, orElse: () => neon);
+      all.firstWhere((t) => t.id == id, orElse: () => evangelion);
 }

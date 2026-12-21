@@ -41,7 +41,7 @@ class BattleGame extends FlameGame with TapCallbacks {
     required this.store,
     required this.player1Slot,
     required this.player2Slot,
-    this.theme = BattleTheme.neon,
+    this.theme = BattleTheme.evangelion,
     this.tuning = const BattleTuning(),
     this.strings = AppStrings.es,
     PowerModeController? power,

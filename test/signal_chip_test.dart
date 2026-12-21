@@ -102,7 +102,7 @@ void main() {
 
   group('Hud: la fuente de verdad es la calidad, no el int', () {
     test('updateSignal propaga calidad y DEMO por lado', () {
-      final hud = Hud(BattleTheme.neon)
+      final hud = Hud(BattleTheme.evangelion)
         ..updateSignal(
           quality1: SignalQuality.offline,
           quality2: SignalQuality.good,
@@ -137,7 +137,7 @@ void main() {
 
     test('el HUD renderiza sin excepción con señal offline y con DEMO', () {
       // Canvas real de registro: ejercita los métodos render del chip.
-      final hud = Hud(BattleTheme.neon)
+      final hud = Hud(BattleTheme.evangelion)
         ..size = Vector2(1280, 720)
         ..setScale(1)
         ..updateSignal(
