@@ -55,10 +55,21 @@ Columns: `t_ms,raw,seq`.
 
 Columns: `t_ms,utc_iso,type,label,source`.
 
-* `type` — `marker` today; reserved: `blink`, `signal_lost`, `signal_restored`,
-  `calibration_start`, `calibration_end`, `mode_change`.
-* `label` — free text, typically `eyes closed`, `rest`, `math`, `task`.
+* `type` — stable id from `EegEventType` (`lib/src/eeg/eeg_event.dart`):
+  `marker`, `blink`, `signal_lost`, `signal_restored`, `calibration_start`,
+  `calibration_end`, `mode_change`, `game_start`, `game_end`.
+* `label` — free text, typically `eyes closed`, `rest`, `math`, `task`; for
+  `blink` it is the blink strength (0–100).
 * `source` — `manual`, `game`, `device`, `quality`.
+
+Events come from one shared `EegEventLog` on a single monotonic clock:
+manual markers and mode changes are added by the UI, `blink` /
+`signal_lost` / `signal_restored` by `EegEventObserver` attached to each
+device, and `calibration_start` / `calibration_end` / `game_start` /
+`game_end` by the game session. `t_ms` is the event's monotonic time minus
+the session start; `utc_iso` is `startedAt + t_ms` so both clocks in the
+file stay consistent. Same type+label within a debounce gap (250 ms for
+blinks, 500 ms for signal state) is recorded once.
 
 CSV quoting follows RFC 4180 (fields containing comma, quote or newline are
 wrapped in `"` with embedded `"` doubled).

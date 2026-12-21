@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../eeg/eeg_data.dart';
+import '../eeg/eeg_event.dart';
 import '../eeg/power_mode.dart';
 import '../eeg/raw_wave.dart';
 
@@ -322,8 +323,10 @@ class SessionRecorder {
     this.headset = '',
     this.baselineSamples = 0,
     this.rawCapacity = 0,
+    EegEventLog? eventLog,
   })  : _wallClock = wallClock,
-        _clock = clock ?? (Stopwatch()..start());
+        _clock = clock ?? eventLog?.clock ?? (Stopwatch()..start()),
+        _eventLog = eventLog;
 
   final DateTime Function() _wallClock;
   final Stopwatch _clock;
@@ -334,6 +337,16 @@ class SessionRecorder {
 
   /// How many raw samples to retain (0 = no raw capture in this session).
   final int rawCapacity;
+
+  /// Optional event log on the same monotonic clock: its events since
+  /// [start] are merged into `events.csv` (markers, blinks, signal loss,
+  /// calibration, game start/end, mode changes).
+  final EegEventLog? _eventLog;
+  EegEventLog? get eventLog => _eventLog;
+  int? _startUs;
+  int _eventCount = 0;
+  /// Number of entries of the event log already copied into `_markers`.
+  int _pulledUpTo = 0;
 
   final List<EegRecord> _records = [];
   final List<MarkerRecord> _markers = [];
@@ -350,8 +363,18 @@ class SessionRecorder {
   bool start() {
     if (_startedAt != null) return false;
     _startedAt = _wallClock();
-    _clock.reset();
-    _clock.start();
+    if (identical(_clock, _eventLog?.clock)) {
+      // Shared monotonic clock: do NOT reset it, it is already counting and
+      // the event log's timestamps are on it.
+      _clock.start();
+      _startUs = _clock.elapsedMicroseconds;
+    } else {
+      _clock.reset();
+      _clock.start();
+      _startUs = 0;
+    }
+    _eventCount = 0;
+    _pulledUpTo = 0;
     return true;
   }
 
@@ -391,6 +414,38 @@ class SessionRecorder {
     ));
   }
 
+  /// Pulls every event from [eventLog] since the last pull into `events.csv`.
+  ///
+  /// [EegEvent.tMonoUs] becomes `t_ms` relative to the session start; the
+  /// wall-clock column is `startedAt + t_ms` (the anchor is taken once, so
+  /// the two clocks cannot drift apart inside one file). Events are copied
+  /// once: the log keeps running between calls, so a second pull only takes
+  /// what is new.
+  void pullEvents() {
+    final log = _eventLog;
+    final startUs = _startUs;
+    if (_startedAt == null || log == null || startUs == null) return;
+    final all = log.events;
+    final from = _pulledUpTo;
+    var took = 0;
+    for (var i = from; i < all.length; i++) {
+      final e = all[i];
+      if (e.tMonoUs < startUs) continue;
+      _markers.add(MarkerRecord(
+        tMs: (e.tMonoUs - startUs) ~/ 1000,
+        type: e.type.id,
+        label: e.label,
+        source: e.source.id,
+      ));
+      took++;
+    }
+    _pulledUpTo = all.length;
+    if (took > 0) {
+      _eventCount += took;
+      _markers.sort((a, b) => a.tMs.compareTo(b.tMs));
+    }
+  }
+
   /// Copies the tail of [buffer] into the session (up to [rawCapacity]).
   void addRawFrom(RawWaveBuffer? buffer) {
     if (_startedAt == null || buffer == null || rawCapacity <= 0) return;
@@ -404,6 +459,7 @@ class SessionRecorder {
 
   /// Stops the clock and builds the immutable export.
   SessionExport stop() {
+    if (_eventLog != null) pullEvents();
     final start = _startedAt ?? _wallClock();
     final end = _startedAt == null
         ? _wallClock()
@@ -435,7 +491,8 @@ class SessionRecorder {
       rawDropped: 0,
     );
     _startedAt = null;
-    _clock.stop();
+    _startUs = null;
+    if (!identical(_clock, _eventLog?.clock)) _clock.stop();
     return SessionExport(
       meta: meta,
       records: List.unmodifiable(_records),

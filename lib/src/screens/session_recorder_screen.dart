@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../data/session_export.dart';
 import '../eeg/eeg_data.dart';
+import '../eeg/eeg_event.dart';
 import '../eeg/power_mode.dart';
 import '../i18n/l10n.dart';
 import '../state/eeg_store.dart';
@@ -47,12 +48,19 @@ class _SessionRecorderScreenState extends State<SessionRecorderScreen> {
   void _start() {
     final power = context.read<PowerModeController>();
     final eeg = _eeg();
+    EegEventLog? log;
+    try {
+      log = context.read<EegEventLog>();
+    } catch (_) {
+      log = null;
+    }
     _recorder = SessionRecorder(
       wallClock: DateTime.now,
       powerMode: power.mode,
       headset: eeg?.name ?? '',
       baselineSamples: power.baseline.samples,
       rawCapacity: 4096 * 8,
+      eventLog: log,
     );
     _recorder!.start();
     _samples = 0;
@@ -81,7 +89,20 @@ class _SessionRecorderScreenState extends State<SessionRecorderScreen> {
 
   void _mark() {
     final label = _labelCtrl.text.trim();
-    _recorder?.addMarker('marker', label.isEmpty ? 'marker' : label);
+    final text = label.isEmpty ? 'marker' : label;
+    EegEventLog? log;
+    try {
+      log = context.read<EegEventLog>();
+    } catch (_) {
+      log = null;
+    }
+    if (log != null) {
+      // One clock for everything: the marker goes into the shared event log
+      // and reaches events.csv through SessionRecorder.pullEvents().
+      log.add(EegEventType.marker, text, source: EegEventSource.manual);
+    } else {
+      _recorder?.addMarker('marker', text);
+    }
     setState(() {});
   }
 

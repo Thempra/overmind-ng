@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../eeg/eeg_data.dart';
+import '../eeg/eeg_event.dart';
 import '../eeg/power_source.dart';
 import '../i18n/l10n.dart';
 import '../state/eeg_store.dart';
@@ -100,7 +101,17 @@ class _MindGameSessionState extends State<MindGameSession> {
     _eegs = widget.slots.map((s) => store.devices[s]).toList();
     _logic = _PlaceholderLogic();
     _game = _SessionGame(onTick: _tick, ensureLogic: () => _logic);
+    try {
+      _events = context.read<EegEventLog>();
+      _events!.add(EegEventType.calibrationStart, widget.gameId,
+          source: EegEventSource.game);
+    } catch (_) {
+      // Sin provider (tests, previews).
+      _events = null;
+    }
   }
+
+  EegEventLog? _events;
 
   void _tick(double dt) {
     switch (_phase) {
@@ -116,6 +127,10 @@ class _MindGameSessionState extends State<MindGameSession> {
           // Calibración hecha: crear la lógica real del juego.
           _logic = widget.logicBuilder(_eegs, _cal, _power);
           _game.swapLogic(_logic);
+          _events?.add(EegEventType.calibrationEnd, widget.gameId,
+              source: EegEventSource.game);
+          _events?.add(EegEventType.gameStart, widget.gameId,
+              source: EegEventSource.game);
           setState(() {
             _phase = _Phase.play;
             _t = 0;
@@ -133,6 +148,8 @@ class _MindGameSessionState extends State<MindGameSession> {
   }
 
   void _finish() {
+    _events?.add(EegEventType.gameEnd, widget.gameId,
+        source: EegEventSource.game);
     final s = _logic.score();
     final rec = context.read<ProgressController>().record(widget.gameId, s);
     setState(() {

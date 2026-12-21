@@ -6,14 +6,21 @@ import '../ble/mind_source.dart';
 import '../ble/neurosky_ble.dart';
 import '../ble/spp_mind_source.dart';
 import '../eeg/eeg_data.dart';
+import '../eeg/eeg_event.dart';
 
 /// Almacén global de dispositivos EEG conectados (hasta 8 slots, igual que el
 /// MAX_NUM_BLUETOOTH del original) y orquestador de conexiones BLE/simuladas.
 class EegStore extends ChangeNotifier {
-  EegStore({SppClient? sppClient})
+  EegStore({SppClient? sppClient, this.eventLog})
     : _sppClient = sppClient ?? SppClient.instance;
 
   final SppClient _sppClient;
+
+  /// Shared event log (issue #4). When present, every device gets an
+  /// [EegEventObserver] so blinks and signal loss/restore are recorded
+  /// automatically.
+  final EegEventLog? eventLog;
+  final Map<int, EegEventObserver> _observers = {};
 
   static const maxDevices = 8;
 
@@ -161,6 +168,7 @@ class EegStore extends ChangeNotifier {
             : NeuroSkyBle(device.bleDevice!, slot: slot);
     _sources[slot] = src;
     _devices[slot] = src.eeg;
+    _attachObserver(slot, src.eeg);
     notifyListeners();
     try {
       await src.connect();
@@ -182,12 +190,21 @@ class EegStore extends ChangeNotifier {
       ..name = 'Simulated Mind';
     _sources[slot] = src;
     _devices[slot] = src.eeg;
+    _attachObserver(slot, src.eeg);
     notifyListeners();
     src.connect();
   }
 
+  void _attachObserver(int slot, EegData eeg) {
+    final log = eventLog;
+    if (log == null) return;
+    _observers[slot]?.dispose();
+    _observers[slot] = EegEventObserver(log)..attach(eeg);
+  }
+
   /// Desconecta y libera un slot.
   Future<void> removeAt(int slot) async {
+    _observers.remove(slot)?.dispose();
     final src = _sources[slot];
     if (src != null) {
       await src.disconnect();
@@ -199,6 +216,10 @@ class EegStore extends ChangeNotifier {
   }
 
   Future<void> disposeAll() async {
+    for (final o in _observers.values) {
+      o.dispose();
+    }
+    _observers.clear();
     for (var i = 0; i < maxDevices; i++) {
       final src = _sources[i];
       if (src != null) {

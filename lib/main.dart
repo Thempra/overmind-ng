@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'src/eeg/eeg_event.dart';
 import 'src/i18n/l10n.dart';
 import 'src/screens/home_screen.dart';
 import 'src/state/battle_theme_controller.dart';
@@ -20,7 +21,14 @@ Future<void> main() async {
     DeviceOrientation.landscapeRight,
   ]);
 
-  final store = EegStore();
+  // Event log (markers and automatic device events, issue #4).
+  final events = EegEventLog();
+  final mode = ModeController();
+  mode.addListener(() {
+    events.add(EegEventType.modeChange, mode.mode.name,
+        source: EegEventSource.manual, minGapUs: 200000);
+  });
+  final store = EegStore(eventLog: events);
   // En móvil intentamos habilitar BLE; en desktop (Linux) dejamos el flag para
   // que la UI ofrezca BLE si hay pila disponible y siempre el modo demo.
   store.init(store.isBleSupported);
@@ -40,15 +48,17 @@ Future<void> main() async {
   final power = PowerModeController();
   await power.load();
 
+
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: store),
-        ChangeNotifierProvider(create: (_) => ModeController()),
+        ChangeNotifierProvider.value(value: mode),
         ChangeNotifierProvider.value(value: locale),
         ChangeNotifierProvider.value(value: themeController),
         ChangeNotifierProvider.value(value: progress),
         ChangeNotifierProvider.value(value: power),
+        ChangeNotifierProvider.value(value: events),
       ],
       child: const OvermindApp(),
     ),
