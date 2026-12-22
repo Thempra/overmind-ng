@@ -9,7 +9,7 @@ abstract: >-
   with no accounts and no cloud.
 type: software
 license: GPL-3.0-or-later
-version: "1.3.0"
+version: "1.5.0"
 repository-code: "https://code.thempra.net/apps/overmind-ng"
 url: "https://thempra.github.io/overmind-ng/"
 authors:

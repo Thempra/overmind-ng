@@ -22,7 +22,7 @@ def ksPath = opt("storeFile", "OVERMIND_KEYSTORE_PATH", null)
 def hasReleaseKeystore = ksPath != null && new File(ksPath).isAbsolute() && new File(ksPath).exists()
 
 android {
-    namespace = "com.thempra.overmind"
+    namespace = "net.thempra.overmind"
     compileSdk = 35
     ndkVersion = flutter.ndkVersion
 
@@ -36,7 +36,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.thempra.overmind"
+        applicationId = "net.thempra.overmind"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

@@ -1,4 +1,4 @@
-package com.thempra.overmind
+package net.thempra.overmind
 
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
