@@ -45,12 +45,14 @@ transport in use. Still to measure on a MindWave Mobile 2:
 
 `docs/notes/raw-wave.md` is the place to record the measurements.
 
-### 3. Interchange formats (issue #12)
+### 3. Interchange formats (issue #12) — done
 
 EDF+ and BIDS-compatible naming so a session can be opened by the tools listed
 in neox-ai's `methods/` and by Sleep/EEG software, without adding a network
-dependency. The CSV/JSON export in #2 is the stable substrate; EDF+ would be a
-second writer over the same `SessionRecorder` data.
+dependency. Implemented in `lib/src/data/edf_export.dart`
+(`sub-<pseudonym>_task-overmind_eeg.edf`, `EDF+C`, `EEG Fp1` + 1 Hz channels
++ `EDF Annotations`), written by `SessionExport.writeTo` next to the CSV/JSON
+files; subset described in `docs/science/data-format.md`.
 
 ### 4. Methods and datasets to borrow from neox-ai (planned)
 

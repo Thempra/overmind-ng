@@ -142,12 +142,13 @@ void main() {
       expect(json.contains('address'), isFalse);
     });
 
-    test('writeTo writes four local files', () async {
+    test('writeTo writes five local files (csv, json and EDF+)', () async {
       final dir = await Directory.systemTemp.createTemp('overmind_export_');
       addTearDown(() => dir.delete(recursive: true));
       final files = await sample().writeTo(dir);
       expect(files.map((f) => f.uri.pathSegments.last).toSet(),
-          {'session.json', 'bands.csv', 'events.csv', 'raw.csv'});
+          {'session.json', 'bands.csv', 'events.csv', 'raw.csv',
+           'sub-p01_task-overmind_eeg.edf'});
       expect(await files[0].readAsString(), contains('"formatVersion"'));
     });
 
@@ -165,7 +166,7 @@ void main() {
         records: const [],
       );
       final files = await e.writeTo(dir);
-      expect(files, hasLength(3));
+      expect(files, hasLength(4)); // json, bands, events, edf
       expect(File('${dir.path}/raw.csv').existsSync(), isFalse);
     });
 

@@ -5,6 +5,7 @@ import '../eeg/eeg_data.dart';
 import '../eeg/eeg_event.dart';
 import '../eeg/power_mode.dart';
 import '../eeg/raw_wave.dart';
+import 'edf_export.dart';
 
 /// Format version of the on-disk session export. Bump on breaking changes.
 const int kSessionFormatVersion = 1;
@@ -165,12 +166,18 @@ class SessionExport {
     required this.records,
     this.markers = const [],
     this.raw = const [],
+    this.rawStartMs = 0,
   });
 
   final SessionMetadata meta;
   final List<EegRecord> records;
   final List<MarkerRecord> markers;
   final List<RawSample> raw;
+
+  /// Session-clock offset (ms) of the first sample in [raw]. The raw buffer
+  /// has its own monotonic clock, so the EDF+ writer needs the anchor; the
+  /// value is taken once when [SessionRecorder.addRawFrom] snapshots it.
+  final int rawStartMs;
 
   static const List<String> bandsColumns = [
     't_ms',
@@ -306,8 +313,9 @@ class SessionExport {
 
   String sessionJson() => const JsonEncoder.withIndent('  ').convert(toJson());
 
-  /// Writes `session.json`, `bands.csv`, `events.csv` and (when present)
-  /// `raw.csv` into [dir]. Local files only — no network, no upload.
+  /// Writes `session.json`, `bands.csv`, `events.csv`, (when present)
+  /// `raw.csv` and the EDF+ file (`sub-<pseudonym>_task-overmind_eeg.edf`)
+  /// into [dir]. Local files only — no network, no upload.
   Future<List<File>> writeTo(Directory dir) async {
     if (!await dir.exists()) await dir.create(recursive: true);
     final files = <File>[
@@ -323,6 +331,11 @@ class SessionExport {
       await rawFile.writeAsString(rawCsv());
       files.add(rawFile);
     }
+    // EDF+ copy of the same session (issue #12): one file that EEG software
+    // can open. Local file, no upload.
+    final edfFile = File('${dir.path}/${edfFileName(meta)}');
+    await edfFile.writeAsBytes(buildEdf(this));
+    files.add(edfFile);
     return files;
   }
 }
@@ -376,6 +389,7 @@ class SessionRecorder {
   final List<EegRecord> _records = [];
   final List<MarkerRecord> _markers = [];
   final List<RawSample> _raw = [];
+  int _rawStartMs = 0;
   DateTime? _startedAt;
   int _poorSignalSum = 0;
 
@@ -474,9 +488,18 @@ class SessionRecorder {
   /// Copies the tail of [buffer] into the session (up to [rawCapacity]).
   void addRawFrom(RawWaveBuffer? buffer) {
     if (_startedAt == null || buffer == null || rawCapacity <= 0) return;
+    final snap = buffer.snapshot();
+    if (snap.isNotEmpty) {
+      // The buffer clock is not the session clock. The newest sample was
+      // taken about when addRawFrom is called, so the first sample sits
+      // that far back on the session clock.
+      final spanMs = (snap.last.tUs - snap.first.tUs) ~/ 1000;
+      final anchor = _clock.elapsedMilliseconds - spanMs;
+      _rawStartMs = anchor < 0 ? 0 : anchor;
+    }
     _raw
       ..clear()
-      ..addAll(buffer.snapshot());
+      ..addAll(snap);
     if (_raw.length > rawCapacity) {
       _raw.removeRange(0, _raw.length - rawCapacity);
     }
@@ -526,6 +549,7 @@ class SessionRecorder {
       records: List.unmodifiable(_records),
       markers: List.unmodifiable(_markers),
       raw: List.unmodifiable(_raw),
+      rawStartMs: _rawStartMs,
     );
   }
 }
