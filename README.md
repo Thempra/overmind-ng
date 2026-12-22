@@ -3,6 +3,8 @@
 > 🌐 **Try it → [thempra.github.io/overmind-ng](https://thempra.github.io/overmind-ng/)**
 > (EN / ES)
 
+[![neox-ai listed](https://neox-ai.com/badges/repos/Thempra/overmind-ng.svg)](https://neox-ai.com/repos/Thempra/overmind-ng/?utm_source=github&utm_medium=badge&utm_campaign=project_card)
+
 Next-generation version of the Android project **overmind-android** (NeuroSky/MindWave EEG),
 rewritten in **Flutter**.
 Runs on **Android**, **iOS** and **Linux desktop**, with a **BLE** stack for the EEG and
@@ -132,3 +134,12 @@ Split by component — see [LICENSES.md](LICENSES.md):
 ## Citing
 
 See [CITATION.cff](CITATION.cff).
+
+## neox-ai
+
+The project is listed in the [neox-ai](https://neox-ai.com/repos/Thempra/overmind-ng/)
+BCI hub through its author card (`repos/cards/Thempra/overmind-ng.md` in
+`neowalter/neoxai`). `.neox-ai.yml` at the root lists the GitHub logins allowed
+to edit that card (the `Thempra` organisation is not a user login). The EDF+
+export follows the naming and channel choices that MNE and braindecode expect,
+so a session can be read by the tools listed there.
